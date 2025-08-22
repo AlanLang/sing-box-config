@@ -1,0 +1,408 @@
+import { useState, useEffect } from 'react';
+import { api, Template, Subscription, GeneratedConfig, CreateConfigRequest } from '../lib/api';
+import { Copy, Download, Trash2, Check, FileText, Rss, Calendar } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from './ui/alert-dialog';
+
+export function ConfigGenerator() {
+  const [templates, setTemplates] = useState<Template[]>([]);
+  const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
+  const [configs, setConfigs] = useState<GeneratedConfig[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [deleteDialogConfig, setDeleteDialogConfig] = useState<GeneratedConfig | null>(null);
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const [templatesRes, subscriptionsRes, configsRes] = await Promise.all([
+        api.getTemplates(),
+        api.getSubscriptions(),
+        api.getConfigs(),
+      ]);
+      setTemplates(templatesRes.templates);
+      setSubscriptions(subscriptionsRes.subscriptions);
+      setConfigs(configsRes.configs);
+    } catch (err) {
+      setError('加载数据失败');
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const copyDownloadLink = async (configId: string, token: string) => {
+    try {
+      const downloadUrl = `${window.location.origin}${api.getDownloadUrl(token)}`;
+      
+      // 优先尝试现代的 clipboard API
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(downloadUrl);
+      } else {
+        // 兼容性方案：使用传统的 document.execCommand
+        const textArea = document.createElement('textarea');
+        textArea.value = downloadUrl;
+        textArea.style.position = 'fixed';
+        textArea.style.opacity = '0';
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        
+        const successful = document.execCommand('copy');
+        document.body.removeChild(textArea);
+        
+        if (!successful) {
+          throw new Error('execCommand failed');
+        }
+      }
+      
+      setCopiedId(configId);
+      
+      // 2秒后清除复制状态
+      setTimeout(() => {
+        setCopiedId(null);
+      }, 2000);
+    } catch (err) {
+      setError('复制链接失败，请手动复制下载地址');
+      console.error('Failed to copy:', err);
+    }
+  };
+
+  const handleDeleteConfig = (config: GeneratedConfig) => {
+    setDeleteDialogConfig(config);
+  };
+
+  const confirmDeleteConfig = async () => {
+    if (!deleteDialogConfig) return;
+    
+    try {
+      await api.deleteConfig(deleteDialogConfig.id);
+      await loadData();
+    } catch (err) {
+      setError('删除配置失败');
+      console.error(err);
+    } finally {
+      setDeleteDialogConfig(null);
+    }
+  };
+
+  const cancelDeleteConfig = () => {
+    setDeleteDialogConfig(null);
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-lg text-gray-600">加载中...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold text-gray-900">配置生成</h2>
+        <button
+          onClick={() => setShowCreateForm(true)}
+          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+        >
+          + 新建配置
+        </button>
+      </div>
+
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+          {error}
+        </div>
+      )}
+
+      {/* 创建配置表单 */}
+      {showCreateForm && (
+        <CreateConfigForm
+          templates={templates}
+          subscriptions={subscriptions}
+          onSuccess={() => {
+            setShowCreateForm(false);
+            loadData();
+          }}
+          onCancel={() => setShowCreateForm(false)}
+          onError={setError}
+        />
+      )}
+
+      {/* 配置列表 */}
+      <div className="space-y-4">
+        {configs.length === 0 ? (
+          <div className="text-center py-8 text-gray-500">
+            暂无配置，请创建第一个配置
+          </div>
+        ) : (
+          configs.map((config) => {
+            const template = templates.find(t => t.id === config.template_id);
+            const selectedSubs = subscriptions.filter(s => config.subscription_ids.includes(s.id));
+            
+            return (
+              <div
+                key={config.id}
+                className="relative bg-gradient-to-br from-white to-gray-50 border border-gray-200 rounded-xl p-6 overflow-hidden"
+              >
+                {/* 背景装饰 */}
+                <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-50 to-transparent rounded-full -translate-y-16 translate-x-16 opacity-50"></div>
+                
+                {/* 头部区域 */}
+                <div className="relative">
+                  <div className="mb-4">
+                    <h4 className="text-lg font-semibold text-gray-900 mb-1">{config.name}</h4>
+                    <div className="w-12 h-1 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full"></div>
+                  </div>
+
+                  {/* 信息区域 */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    {/* 模板信息 */}
+                    <div className="flex items-center space-x-3 p-3 bg-white/60 rounded-lg border border-gray-100">
+                      <div className="flex-shrink-0 w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <FileText size={14} className="text-blue-600" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">模板</p>
+                        <p className="text-sm font-medium text-gray-900 truncate">{template?.name || '未知模板'}</p>
+                      </div>
+                    </div>
+
+                    {/* 订阅信息 */}
+                    <div className="flex items-center space-x-3 p-3 bg-white/60 rounded-lg border border-gray-100">
+                      <div className="flex-shrink-0 w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
+                        <Rss size={14} className="text-green-600" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">订阅</p>
+                        <p className="text-sm font-medium text-gray-900 truncate">
+                          {selectedSubs.length > 0 ? selectedSubs.map(s => s.name).join(' / ') : '无'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 底部区域 */}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center text-xs text-gray-400">
+                      <Calendar size={12} className="mr-1.5" />
+                      <span>创建于 {new Date(config.created_at).toLocaleDateString('zh-CN', { 
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                      })}</span>
+                    </div>
+                    
+                    {/* 操作按钮 */}
+                    <div className="flex items-center space-x-2">
+                      <button
+                        onClick={() => copyDownloadLink(config.id, config.download_token)}
+                        className={`p-2.5 rounded-xl transition-all duration-200 flex items-center justify-center shadow-sm ${
+                          copiedId === config.id
+                            ? 'bg-green-500 text-white shadow-green-200'
+                            : 'bg-white text-gray-600 hover:bg-gray-50 hover:shadow-md border border-gray-200'
+                        }`}
+                        title={copiedId === config.id ? '已复制链接!' : '复制下载链接'}
+                      >
+                        {copiedId === config.id ? <Check size={16} /> : <Copy size={16} />}
+                      </button>
+                      
+                      <a
+                        href={api.getDownloadUrl(config.download_token)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-2.5 bg-blue-500 text-white rounded-xl hover:bg-blue-600 transition-all duration-200 flex items-center justify-center shadow-sm hover:shadow-md"
+                        title="下载配置"
+                      >
+                        <Download size={16} />
+                      </a>
+                      
+                      <button 
+                        onClick={() => handleDeleteConfig(config)}
+                        className="p-2.5 bg-red-50 text-red-500 rounded-xl hover:bg-red-100 transition-all duration-200 flex items-center justify-center shadow-sm hover:shadow-md border border-red-100"
+                        title="删除配置"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* 删除确认对话框 */}
+      <AlertDialog open={!!deleteDialogConfig} onOpenChange={() => setDeleteDialogConfig(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>删除配置</AlertDialogTitle>
+            <AlertDialogDescription>
+              确定要删除配置 "{deleteDialogConfig?.name}" 吗？此操作不可撤销。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={cancelDeleteConfig}>
+              取消
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDeleteConfig}>
+              删除
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+interface CreateConfigFormProps {
+  templates: Template[];
+  subscriptions: Subscription[];
+  onSuccess: () => void;
+  onCancel: () => void;
+  onError: (error: string) => void;
+}
+
+function CreateConfigForm({ templates, subscriptions, onSuccess, onCancel, onError }: CreateConfigFormProps) {
+  const [formData, setFormData] = useState<CreateConfigRequest>({
+    name: '',
+    template_id: '',
+    subscription_ids: [],
+  });
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!formData.name.trim() || !formData.template_id || formData.subscription_ids.length === 0) {
+      onError('请填写完整信息');
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      await api.createConfig(formData);
+      onSuccess();
+    } catch (err) {
+      onError('创建配置失败');
+      console.error(err);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const toggleSubscription = (subId: string) => {
+    setFormData(prev => ({
+      ...prev,
+      subscription_ids: prev.subscription_ids.includes(subId)
+        ? prev.subscription_ids.filter(id => id !== subId)
+        : [...prev.subscription_ids, subId]
+    }));
+  };
+
+  return (
+    <div className="border rounded-lg p-4 bg-white">
+      <h3 className="text-lg font-medium text-gray-900 mb-4">创建新配置</h3>
+      
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            配置名称 *
+          </label>
+          <input
+            type="text"
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            placeholder="例如: 我的配置"
+            required
+          />
+        </div>
+        
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            选择模板 *
+          </label>
+          <select
+            value={formData.template_id}
+            onChange={(e) => setFormData({ ...formData, template_id: e.target.value })}
+            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            required
+          >
+            <option value="">请选择模板</option>
+            {templates.map((template) => (
+              <option key={template.id} value={template.id}>
+                {template.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            选择订阅 * (可多选)
+          </label>
+          <div className="space-y-2 max-h-40 overflow-y-auto border border-gray-300 rounded-lg p-2">
+            {subscriptions.length === 0 ? (
+              <div className="text-sm text-gray-500 p-2">暂无可用订阅</div>
+            ) : (
+              subscriptions.map((subscription) => (
+                <label
+                  key={subscription.id}
+                  className="flex items-center space-x-2 p-2 hover:bg-gray-50 rounded cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    checked={formData.subscription_ids.includes(subscription.id)}
+                    onChange={() => toggleSubscription(subscription.id)}
+                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                  />
+                  <span className="text-sm text-gray-900">{subscription.name}</span>
+                </label>
+              ))
+            )}
+          </div>
+        </div>
+        
+        <div className="flex space-x-3">
+          <button
+            type="submit"
+            disabled={submitting}
+            className={`flex-1 py-2 px-4 rounded-lg font-medium transition-colors ${
+              submitting
+                ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                : 'bg-blue-600 text-white hover:bg-blue-700'
+            }`}
+          >
+            {submitting ? '创建中...' : '创建配置'}
+          </button>
+          <button
+            type="button"
+            onClick={onCancel}
+            className="flex-1 py-2 px-4 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+          >
+            取消
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
