@@ -1,20 +1,20 @@
+mod api;
+mod config_generator;
+mod init_demo;
 mod models;
 mod storage;
 mod subscription;
-mod config_generator;
-mod api;
-mod init_demo;
 
+use api::{AppState, create_api_routes, download_config};
 use axum::{
   Router,
   routing::{get, get_service},
 };
+use config_generator::ConfigGenerator;
 use std::{net::SocketAddr, sync::Arc};
-use tower_http::services::{ServeDir, ServeFile};
 use storage::Storage;
 use subscription::SubscriptionService;
-use config_generator::ConfigGenerator;
-use api::{AppState, create_api_routes, download_config};
+use tower_http::services::{ServeDir, ServeFile};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {

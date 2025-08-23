@@ -6,241 +6,256 @@ use tokio::fs;
 use uuid::Uuid;
 
 pub struct Storage {
-    pub data_dir: String,
+  pub data_dir: String,
 }
 
 impl Storage {
-    pub fn new(data_dir: String) -> Self {
-        Self { data_dir }
+  pub fn new(data_dir: String) -> Self {
+    Self { data_dir }
+  }
+
+  pub async fn init(&self) -> Result<()> {
+    let paths = [
+      format!("{}/templates", self.data_dir),
+      format!("{}/subscriptions", self.data_dir),
+      format!("{}/subscriptions/cache", self.data_dir),
+      format!("{}/configs", self.data_dir),
+      format!("{}/configs/generated", self.data_dir),
+      format!("{}/downloads", self.data_dir),
+    ];
+
+    for path in &paths {
+      fs::create_dir_all(path).await?;
     }
 
-    pub async fn init(&self) -> Result<()> {
-        let paths = [
-            format!("{}/templates", self.data_dir),
-            format!("{}/subscriptions", self.data_dir),
-            format!("{}/subscriptions/cache", self.data_dir),
-            format!("{}/configs", self.data_dir),
-            format!("{}/configs/generated", self.data_dir),
-            format!("{}/downloads", self.data_dir),
-        ];
+    // 初始化索引文件
+    self.ensure_templates_index().await?;
+    self.ensure_subscriptions_index().await?;
+    self.ensure_configs_index().await?;
 
-        for path in &paths {
-            fs::create_dir_all(path).await?;
-        }
+    Ok(())
+  }
 
-        // 初始化索引文件
-        self.ensure_templates_index().await?;
-        self.ensure_subscriptions_index().await?;
-        self.ensure_configs_index().await?;
+  // Template operations
+  pub async fn ensure_templates_index(&self) -> Result<()> {
+    let path = format!("{}/templates/templates.json", self.data_dir);
+    if !Path::new(&path).exists() {
+      let index = TemplatesIndex { templates: vec![] };
+      let content = serde_json::to_string_pretty(&index)?;
+      fs::write(&path, content).await?;
+    }
+    Ok(())
+  }
 
-        Ok(())
+  pub async fn get_templates(&self) -> Result<TemplatesIndex> {
+    let path = format!("{}/templates/templates.json", self.data_dir);
+    let content = fs::read_to_string(&path)
+      .await
+      .context("Failed to read templates index")?;
+    let index: TemplatesIndex = serde_json::from_str(&content)?;
+    Ok(index)
+  }
+
+  pub async fn save_templates(&self, index: &TemplatesIndex) -> Result<()> {
+    let path = format!("{}/templates/templates.json", self.data_dir);
+    let content = serde_json::to_string_pretty(index)?;
+    fs::write(&path, content).await?;
+    Ok(())
+  }
+
+  pub async fn get_template_config(&self, template_id: &str) -> Result<TemplateConfig> {
+    let index = self.get_templates().await?;
+    let template = index
+      .templates
+      .iter()
+      .find(|t| t.id == template_id)
+      .context("Template not found")?;
+
+    let path = format!("{}/templates/{}", self.data_dir, template.file);
+    let content = fs::read_to_string(&path)
+      .await
+      .context("Failed to read template config")?;
+    let config: TemplateConfig = serde_json::from_str(&content)?;
+    Ok(config)
+  }
+
+  pub async fn save_template_config(
+    &self,
+    template_id: &str,
+    config: &TemplateConfig,
+  ) -> Result<()> {
+    let file_name = format!("{}.json", template_id);
+    let path = format!("{}/templates/{}", self.data_dir, file_name);
+    let content = serde_json::to_string_pretty(config)?;
+    fs::write(&path, content).await?;
+    Ok(())
+  }
+
+  pub async fn create_template(&self, req: CreateTemplateRequest) -> Result<String> {
+    let id = Uuid::new_v4().to_string();
+    let file_name = format!("{}.json", id);
+
+    // Save template config
+    let template_config = TemplateConfig {
+      name: req.name.clone(),
+      description: req.description.clone(),
+      config: req.config,
+    };
+    self.save_template_config(&id, &template_config).await?;
+
+    // Update index
+    let mut index = self.get_templates().await?;
+    let template = Template {
+      id: id.clone(),
+      name: req.name,
+      description: req.description,
+      file: file_name,
+      created_at: Utc::now(),
+    };
+    index.templates.push(template);
+    self.save_templates(&index).await?;
+
+    Ok(id)
+  }
+
+  // Subscription operations
+  pub async fn ensure_subscriptions_index(&self) -> Result<()> {
+    let path = format!("{}/subscriptions/subscriptions.json", self.data_dir);
+    if !Path::new(&path).exists() {
+      let index = SubscriptionsIndex {
+        subscriptions: vec![],
+      };
+      let content = serde_json::to_string_pretty(&index)?;
+      fs::write(&path, content).await?;
+    }
+    Ok(())
+  }
+
+  pub async fn get_subscriptions(&self) -> Result<SubscriptionsIndex> {
+    let path = format!("{}/subscriptions/subscriptions.json", self.data_dir);
+    let content = fs::read_to_string(&path)
+      .await
+      .context("Failed to read subscriptions index")?;
+    let index: SubscriptionsIndex = serde_json::from_str(&content)?;
+    Ok(index)
+  }
+
+  pub async fn save_subscriptions(&self, index: &SubscriptionsIndex) -> Result<()> {
+    let path = format!("{}/subscriptions/subscriptions.json", self.data_dir);
+    let content = serde_json::to_string_pretty(index)?;
+    fs::write(&path, content).await?;
+    Ok(())
+  }
+
+  pub async fn create_subscription(&self, req: CreateSubscriptionRequest) -> Result<String> {
+    let id = Uuid::new_v4().to_string();
+
+    let mut index = self.get_subscriptions().await?;
+    let subscription = Subscription {
+      id: id.clone(),
+      name: req.name,
+      url: req.url,
+      last_updated: None,
+      created_at: Utc::now(),
+    };
+    index.subscriptions.push(subscription);
+    self.save_subscriptions(&index).await?;
+
+    Ok(id)
+  }
+
+  pub async fn get_subscription_cache(
+    &self,
+    subscription_id: &str,
+  ) -> Result<Option<SubscriptionCache>> {
+    let path = format!(
+      "{}/subscriptions/cache/sub-{}.json",
+      self.data_dir, subscription_id
+    );
+    if !Path::new(&path).exists() {
+      return Ok(None);
     }
 
-    // Template operations
-    pub async fn ensure_templates_index(&self) -> Result<()> {
-        let path = format!("{}/templates/templates.json", self.data_dir);
-        if !Path::new(&path).exists() {
-            let index = TemplatesIndex { templates: vec![] };
-            let content = serde_json::to_string_pretty(&index)?;
-            fs::write(&path, content).await?;
-        }
-        Ok(())
+    let content = fs::read_to_string(&path)
+      .await
+      .context("Failed to read subscription cache")?;
+    let cache: SubscriptionCache = serde_json::from_str(&content)?;
+    Ok(Some(cache))
+  }
+
+  pub async fn save_subscription_cache(&self, cache: &SubscriptionCache) -> Result<()> {
+    let path = format!(
+      "{}/subscriptions/cache/sub-{}.json",
+      self.data_dir, cache.subscription_id
+    );
+    let content = serde_json::to_string_pretty(cache)?;
+    fs::write(&path, content).await?;
+    Ok(())
+  }
+
+  // Config operations
+  pub async fn ensure_configs_index(&self) -> Result<()> {
+    let path = format!("{}/configs/configs.json", self.data_dir);
+    if !Path::new(&path).exists() {
+      let index = ConfigsIndex { configs: vec![] };
+      let content = serde_json::to_string_pretty(&index)?;
+      fs::write(&path, content).await?;
+    }
+    Ok(())
+  }
+
+  pub async fn get_configs(&self) -> Result<ConfigsIndex> {
+    let path = format!("{}/configs/configs.json", self.data_dir);
+    let content = fs::read_to_string(&path)
+      .await
+      .context("Failed to read configs index")?;
+    let index: ConfigsIndex = serde_json::from_str(&content)?;
+    Ok(index)
+  }
+
+  pub async fn save_configs(&self, index: &ConfigsIndex) -> Result<()> {
+    let path = format!("{}/configs/configs.json", self.data_dir);
+    let content = serde_json::to_string_pretty(index)?;
+    fs::write(&path, content).await?;
+    Ok(())
+  }
+
+  pub async fn create_config(&self, req: CreateConfigRequest) -> Result<String> {
+    let id = Uuid::new_v4().to_string();
+    let download_token = Uuid::new_v4().to_string();
+
+    let mut index = self.get_configs().await?;
+    let config = GeneratedConfig {
+      id: id.clone(),
+      name: req.name,
+      template_id: req.template_id,
+      subscription_ids: req.subscription_ids,
+      download_token: download_token.clone(),
+      created_at: Utc::now(),
+    };
+    index.configs.push(config);
+    self.save_configs(&index).await?;
+
+    Ok(id)
+  }
+
+  pub async fn get_generated_config(&self, token: &str) -> Result<Option<serde_json::Value>> {
+    let path = format!("{}/configs/generated/{}.json", self.data_dir, token);
+    if !Path::new(&path).exists() {
+      return Ok(None);
     }
 
-    pub async fn get_templates(&self) -> Result<TemplatesIndex> {
-        let path = format!("{}/templates/templates.json", self.data_dir);
-        let content = fs::read_to_string(&path)
-            .await
-            .context("Failed to read templates index")?;
-        let index: TemplatesIndex = serde_json::from_str(&content)?;
-        Ok(index)
-    }
+    let content = fs::read_to_string(&path)
+      .await
+      .context("Failed to read generated config")?;
+    let config: serde_json::Value = serde_json::from_str(&content)?;
+    Ok(Some(config))
+  }
 
-    pub async fn save_templates(&self, index: &TemplatesIndex) -> Result<()> {
-        let path = format!("{}/templates/templates.json", self.data_dir);
-        let content = serde_json::to_string_pretty(index)?;
-        fs::write(&path, content).await?;
-        Ok(())
-    }
-
-    pub async fn get_template_config(&self, template_id: &str) -> Result<TemplateConfig> {
-        let index = self.get_templates().await?;
-        let template = index
-            .templates
-            .iter()
-            .find(|t| t.id == template_id)
-            .context("Template not found")?;
-
-        let path = format!("{}/templates/{}", self.data_dir, template.file);
-        let content = fs::read_to_string(&path)
-            .await
-            .context("Failed to read template config")?;
-        let config: TemplateConfig = serde_json::from_str(&content)?;
-        Ok(config)
-    }
-
-    pub async fn save_template_config(&self, template_id: &str, config: &TemplateConfig) -> Result<()> {
-        let file_name = format!("{}.json", template_id);
-        let path = format!("{}/templates/{}", self.data_dir, file_name);
-        let content = serde_json::to_string_pretty(config)?;
-        fs::write(&path, content).await?;
-        Ok(())
-    }
-
-    pub async fn create_template(&self, req: CreateTemplateRequest) -> Result<String> {
-        let id = Uuid::new_v4().to_string();
-        let file_name = format!("{}.json", id);
-        
-        // Save template config
-        let template_config = TemplateConfig {
-            name: req.name.clone(),
-            description: req.description.clone(),
-            config: req.config,
-        };
-        self.save_template_config(&id, &template_config).await?;
-
-        // Update index
-        let mut index = self.get_templates().await?;
-        let template = Template {
-            id: id.clone(),
-            name: req.name,
-            description: req.description,
-            file: file_name,
-            created_at: Utc::now(),
-        };
-        index.templates.push(template);
-        self.save_templates(&index).await?;
-
-        Ok(id)
-    }
-
-    // Subscription operations
-    pub async fn ensure_subscriptions_index(&self) -> Result<()> {
-        let path = format!("{}/subscriptions/subscriptions.json", self.data_dir);
-        if !Path::new(&path).exists() {
-            let index = SubscriptionsIndex { subscriptions: vec![] };
-            let content = serde_json::to_string_pretty(&index)?;
-            fs::write(&path, content).await?;
-        }
-        Ok(())
-    }
-
-    pub async fn get_subscriptions(&self) -> Result<SubscriptionsIndex> {
-        let path = format!("{}/subscriptions/subscriptions.json", self.data_dir);
-        let content = fs::read_to_string(&path)
-            .await
-            .context("Failed to read subscriptions index")?;
-        let index: SubscriptionsIndex = serde_json::from_str(&content)?;
-        Ok(index)
-    }
-
-    pub async fn save_subscriptions(&self, index: &SubscriptionsIndex) -> Result<()> {
-        let path = format!("{}/subscriptions/subscriptions.json", self.data_dir);
-        let content = serde_json::to_string_pretty(index)?;
-        fs::write(&path, content).await?;
-        Ok(())
-    }
-
-    pub async fn create_subscription(&self, req: CreateSubscriptionRequest) -> Result<String> {
-        let id = Uuid::new_v4().to_string();
-        
-        let mut index = self.get_subscriptions().await?;
-        let subscription = Subscription {
-            id: id.clone(),
-            name: req.name,
-            url: req.url,
-            last_updated: None,
-            created_at: Utc::now(),
-        };
-        index.subscriptions.push(subscription);
-        self.save_subscriptions(&index).await?;
-
-        Ok(id)
-    }
-
-    pub async fn get_subscription_cache(&self, subscription_id: &str) -> Result<Option<SubscriptionCache>> {
-        let path = format!("{}/subscriptions/cache/sub-{}.json", self.data_dir, subscription_id);
-        if !Path::new(&path).exists() {
-            return Ok(None);
-        }
-
-        let content = fs::read_to_string(&path)
-            .await
-            .context("Failed to read subscription cache")?;
-        let cache: SubscriptionCache = serde_json::from_str(&content)?;
-        Ok(Some(cache))
-    }
-
-    pub async fn save_subscription_cache(&self, cache: &SubscriptionCache) -> Result<()> {
-        let path = format!("{}/subscriptions/cache/sub-{}.json", self.data_dir, cache.subscription_id);
-        let content = serde_json::to_string_pretty(cache)?;
-        fs::write(&path, content).await?;
-        Ok(())
-    }
-
-    // Config operations
-    pub async fn ensure_configs_index(&self) -> Result<()> {
-        let path = format!("{}/configs/configs.json", self.data_dir);
-        if !Path::new(&path).exists() {
-            let index = ConfigsIndex { configs: vec![] };
-            let content = serde_json::to_string_pretty(&index)?;
-            fs::write(&path, content).await?;
-        }
-        Ok(())
-    }
-
-    pub async fn get_configs(&self) -> Result<ConfigsIndex> {
-        let path = format!("{}/configs/configs.json", self.data_dir);
-        let content = fs::read_to_string(&path)
-            .await
-            .context("Failed to read configs index")?;
-        let index: ConfigsIndex = serde_json::from_str(&content)?;
-        Ok(index)
-    }
-
-    pub async fn save_configs(&self, index: &ConfigsIndex) -> Result<()> {
-        let path = format!("{}/configs/configs.json", self.data_dir);
-        let content = serde_json::to_string_pretty(index)?;
-        fs::write(&path, content).await?;
-        Ok(())
-    }
-
-    pub async fn create_config(&self, req: CreateConfigRequest) -> Result<String> {
-        let id = Uuid::new_v4().to_string();
-        let download_token = Uuid::new_v4().to_string();
-        
-        let mut index = self.get_configs().await?;
-        let config = GeneratedConfig {
-            id: id.clone(),
-            name: req.name,
-            template_id: req.template_id,
-            subscription_ids: req.subscription_ids,
-            download_token: download_token.clone(),
-            created_at: Utc::now(),
-        };
-        index.configs.push(config);
-        self.save_configs(&index).await?;
-
-        Ok(id)
-    }
-
-    pub async fn get_generated_config(&self, token: &str) -> Result<Option<serde_json::Value>> {
-        let path = format!("{}/configs/generated/{}.json", self.data_dir, token);
-        if !Path::new(&path).exists() {
-            return Ok(None);
-        }
-
-        let content = fs::read_to_string(&path)
-            .await
-            .context("Failed to read generated config")?;
-        let config: serde_json::Value = serde_json::from_str(&content)?;
-        Ok(Some(config))
-    }
-
-    pub async fn save_generated_config(&self, token: &str, config: &serde_json::Value) -> Result<()> {
-        let path = format!("{}/configs/generated/{}.json", self.data_dir, token);
-        let content = serde_json::to_string_pretty(config)?;
-        fs::write(&path, content).await?;
-        Ok(())
-    }
+  pub async fn save_generated_config(&self, token: &str, config: &serde_json::Value) -> Result<()> {
+    let path = format!("{}/configs/generated/{}.json", self.data_dir, token);
+    let content = serde_json::to_string_pretty(config)?;
+    fs::write(&path, content).await?;
+    Ok(())
+  }
 }
