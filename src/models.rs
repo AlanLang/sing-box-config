@@ -111,6 +111,12 @@ pub struct CreateSubscriptionRequest {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UpdateSubscriptionRequest {
+  pub name: String,
+  pub url: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CreateConfigRequest {
   pub name: String,
   pub template_id: String,

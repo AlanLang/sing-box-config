@@ -166,6 +166,22 @@ impl Storage {
     Ok(id)
   }
 
+  pub async fn update_subscription(&self, id: &str, req: UpdateSubscriptionRequest) -> Result<()> {
+    let mut index = self.get_subscriptions().await?;
+    
+    if let Some(subscription) = index.subscriptions.iter_mut().find(|s| s.id == id) {
+      subscription.name = req.name;
+      subscription.url = req.url;
+      // 如果URL改变了，清除最后更新时间，强制用户重新刷新
+      subscription.last_updated = None;
+      
+      self.save_subscriptions(&index).await?;
+      Ok(())
+    } else {
+      Err(anyhow::anyhow!("Subscription not found"))
+    }
+  }
+
   pub async fn get_subscription_cache(
     &self,
     subscription_id: &str,

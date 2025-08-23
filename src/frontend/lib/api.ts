@@ -42,6 +42,11 @@ export interface CreateSubscriptionRequest {
   url: string;
 }
 
+export interface UpdateSubscriptionRequest {
+  name: string;
+  url: string;
+}
+
 export interface CreateConfigRequest {
   name: string;
   template_id: string;
@@ -138,6 +143,13 @@ class ApiService {
   ): Promise<{ id: string }> {
     return this.request("/subscriptions", {
       method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateSubscription(id: string, data: UpdateSubscriptionRequest): Promise<void> {
+    return this.request(`/subscriptions/${id}`, {
+      method: "PUT",
       body: JSON.stringify(data),
     });
   }

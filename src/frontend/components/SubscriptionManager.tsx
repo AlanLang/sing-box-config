@@ -1,8 +1,8 @@
 import { useForm } from "@tanstack/react-form";
-import { Calendar, Globe, Plus, RefreshCw, Rss, Trash2 } from "lucide-react";
+import { Calendar, Edit, Globe, Plus, RefreshCw, Rss, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { type Subscription, api } from "../lib/api";
+import { type Subscription, type UpdateSubscriptionRequest, api } from "../lib/api";
 
 import {
   AlertDialog,
@@ -30,6 +30,7 @@ export function SubscriptionManager() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [subscriptionDialogOpen, setSubscriptionDialogOpen] = useState(false);
+  const [editingSubscription, setEditingSubscription] = useState<Subscription | null>(null);
   const [refreshingId, setRefreshingId] = useState<string | null>(null);
   const [deleteDialogSubscription, setDeleteDialogSubscription] =
     useState<Subscription | null>(null);
@@ -75,6 +76,21 @@ export function SubscriptionManager() {
   const handleCreateSuccess = async () => {
     await loadSubscriptions();
     closeCreateDialog();
+  };
+
+  const openEditDialog = (subscription: Subscription) => {
+    setEditingSubscription(subscription);
+    setSubscriptionDialogOpen(true);
+  };
+
+  const closeEditDialog = () => {
+    setEditingSubscription(null);
+    setSubscriptionDialogOpen(false);
+  };
+
+  const handleEditSuccess = async () => {
+    await loadSubscriptions();
+    closeEditDialog();
   };
 
   const handleDeleteSubscription = (subscription: Subscription) => {
@@ -214,6 +230,16 @@ export function SubscriptionManager() {
                   {/* 操作按钮 */}
                   <div className="flex items-center space-x-2">
                     <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => openEditDialog(subscription)}
+                      className="bg-blue-50 text-blue-500 hover:bg-blue-100"
+                      title="编辑订阅"
+                    >
+                      <Edit size={16} />
+                    </Button>
+                    
+                    <Button
                       variant="secondary"
                       size="icon"
                       onClick={() => refreshSubscription(subscription.id)}
@@ -274,22 +300,26 @@ export function SubscriptionManager() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* 创建订阅对话框 */}
+      {/* 创建/编辑订阅对话框 */}
       <Dialog
         open={subscriptionDialogOpen}
         onOpenChange={setSubscriptionDialogOpen}
       >
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
-            <DialogTitle>添加订阅</DialogTitle>
+            <DialogTitle>{editingSubscription ? "编辑订阅" : "添加订阅"}</DialogTitle>
             <DialogDescription>
-              添加一个新的机场订阅，系统会立即下载订阅数据
+              {editingSubscription 
+                ? "修改订阅信息，URL 更改后需要重新刷新订阅数据"
+                : "添加一个新的机场订阅，系统会立即下载订阅数据"
+              }
             </DialogDescription>
           </DialogHeader>
 
-          <CreateSubscriptionForm
-            onSuccess={handleCreateSuccess}
-            onCancel={closeCreateDialog}
+          <SubscriptionForm
+            subscription={editingSubscription}
+            onSuccess={editingSubscription ? handleEditSuccess : handleCreateSuccess}
+            onCancel={editingSubscription ? closeEditDialog : closeCreateDialog}
           />
         </DialogContent>
       </Dialog>
@@ -297,38 +327,47 @@ export function SubscriptionManager() {
   );
 }
 
-interface CreateSubscriptionFormProps {
+interface SubscriptionFormProps {
+  subscription?: Subscription | null;
   onSuccess: () => void;
   onCancel: () => void;
 }
 
-function CreateSubscriptionForm({
+function SubscriptionForm({
+  subscription,
   onSuccess,
   onCancel,
-}: CreateSubscriptionFormProps) {
+}: SubscriptionFormProps) {
+  const isEditing = !!subscription;
   const form = useForm({
     defaultValues: {
-      name: "",
-      url: "",
+      name: subscription?.name || "",
+      url: subscription?.url || "",
     },
     onSubmit: async ({ value }) => {
       try {
-        // 1. 创建订阅
-        const result = await api.createSubscription(value);
-        toast.success("订阅创建成功");
+        if (isEditing && subscription) {
+          // 更新订阅
+          await api.updateSubscription(subscription.id, value);
+          toast.success("订阅更新成功");
+        } else {
+          // 1. 创建订阅
+          const result = await api.createSubscription(value);
+          toast.success("订阅创建成功");
 
-        // 2. 立即刷新订阅数据
-        try {
-          await api.refreshSubscription(result.id);
-          toast.success("订阅数据下载成功");
-        } catch (refreshErr) {
-          toast.warning("订阅创建成功，但下载数据失败，请手动刷新");
-          console.error("Refresh subscription failed:", refreshErr);
+          // 2. 立即刷新订阅数据
+          try {
+            await api.refreshSubscription(result.id);
+            toast.success("订阅数据下载成功");
+          } catch (refreshErr) {
+            toast.warning("订阅创建成功，但下载数据失败，请手动刷新");
+            console.error("Refresh subscription failed:", refreshErr);
+          }
         }
 
         onSuccess();
       } catch (err) {
-        toast.error("创建订阅失败");
+        toast.error(isEditing ? "更新订阅失败" : "创建订阅失败");
         console.error(err);
       }
     },
@@ -439,7 +478,10 @@ function CreateSubscriptionForm({
         >
           {({ canSubmit, isSubmitting }) => (
             <Button type="submit" disabled={!canSubmit || isSubmitting}>
-              {isSubmitting ? "创建中..." : "创建订阅"}
+              {isSubmitting 
+                ? (isEditing ? "更新中..." : "创建中...") 
+                : (isEditing ? "更新订阅" : "创建订阅")
+              }
             </Button>
           )}
         </form.Subscribe>

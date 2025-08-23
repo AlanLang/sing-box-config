@@ -37,7 +37,7 @@ pub fn create_api_routes() -> Router<AppState> {
     )
     .route(
       "/subscriptions/{id}",
-      get(get_subscription).delete(delete_subscription),
+      get(get_subscription).put(update_subscription).delete(delete_subscription),
     )
     .route("/subscriptions/{id}/refresh", post(refresh_subscription))
     // Config routes
@@ -273,6 +273,17 @@ async fn get_subscription(
   });
 
   Ok(Json(result))
+}
+
+async fn update_subscription(
+  State(state): State<AppState>,
+  Path(id): Path<String>,
+  Json(req): Json<UpdateSubscriptionRequest>,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+  match state.storage.update_subscription(&id, req).await {
+    Ok(_) => Ok(Json(serde_json::json!({"message": "Subscription updated successfully"}))),
+    Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+  }
 }
 
 async fn refresh_subscription(
