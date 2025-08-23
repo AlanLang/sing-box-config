@@ -385,11 +385,11 @@ function CreateTemplateForm({
           <label className="block text-sm font-medium text-gray-700 mb-2">
             配置内容 (JSON) *
           </label>
-          <div className="flex-1 min-h-0">
+          <div className="flex-1 min-h-0 flex flex-col">
             <SimpleJsonEditor
+              className="flex-1"
               value={jsonValue}
               onChange={setJsonValue}
-              height="100%"
             />
           </div>
         </div>

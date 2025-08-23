@@ -5,6 +5,7 @@ interface SimpleJsonEditorProps {
   onChange: (value: string) => void;
   height?: number;
   readOnly?: boolean;
+  className?: string;
 }
 
 export function SimpleJsonEditor({
@@ -12,6 +13,7 @@ export function SimpleJsonEditor({
   onChange,
   height = 400,
   readOnly = false,
+  className,
 }: SimpleJsonEditorProps) {
   const [isValid, setIsValid] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string>("");
@@ -54,7 +56,7 @@ export function SimpleJsonEditor({
   };
 
   return (
-    <div className="space-y-2">
+    <div className={`space-y-2 ${className}`}>
       {/* 工具栏 */}
       {!readOnly && (
         <div className="flex items-center justify-between">
