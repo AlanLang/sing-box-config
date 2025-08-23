@@ -219,9 +219,21 @@ async fn delete_template(
 // Subscription handlers
 async fn get_subscriptions(
   State(state): State<AppState>,
-) -> Result<Json<SubscriptionsIndex>, StatusCode> {
+) -> Result<Json<SubscriptionsResponseIndex>, StatusCode> {
   match state.storage.get_subscriptions().await {
-    Ok(subscriptions) => Ok(Json(subscriptions)),
+    Ok(subscriptions) => {
+      let response_subscriptions: Vec<SubscriptionResponse> = subscriptions
+        .subscriptions
+        .iter()
+        .map(|sub| sub.to_response())
+        .collect();
+      
+      let response_index = SubscriptionsResponseIndex {
+        subscriptions: response_subscriptions,
+      };
+      
+      Ok(Json(response_index))
+    },
     Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
   }
 }
@@ -256,7 +268,7 @@ async fn get_subscription(
   };
 
   let result = serde_json::json!({
-      "subscription": subscription,
+      "subscription": subscription.to_response(),
       "cache": cache,
   });
 

@@ -4,6 +4,7 @@ mod init_demo;
 mod models;
 mod storage;
 mod subscription;
+mod utils;
 
 use api::{AppState, create_api_routes, download_config};
 use axum::{
