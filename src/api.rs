@@ -29,6 +29,7 @@ pub fn create_api_routes() -> Router<AppState> {
         .put(update_template)
         .delete(delete_template),
     )
+    .route("/templates/{id}/usage", get(check_template_usage))
     // Subscription routes
     .route(
       "/subscriptions",
@@ -116,10 +117,64 @@ async fn update_template(
   Ok(StatusCode::OK)
 }
 
+async fn check_template_usage(
+  State(state): State<AppState>,
+  Path(id): Path<String>,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+  // 检查模板是否被配置使用
+  let configs_index = match state.storage.get_configs().await {
+    Ok(index) => index,
+    Err(_) => return Err(StatusCode::INTERNAL_SERVER_ERROR),
+  };
+  
+  // 查找是否有配置在使用这个模板
+  let using_configs: Vec<&GeneratedConfig> = configs_index
+    .configs
+    .iter()
+    .filter(|config| config.template_id == id)
+    .collect();
+    
+  let config_names: Vec<String> = using_configs
+    .iter()
+    .map(|config| config.name.clone())
+    .collect();
+    
+  Ok(Json(serde_json::json!({
+    "is_used": !using_configs.is_empty(),
+    "using_configs": config_names
+  })))
+}
+
 async fn delete_template(
   State(state): State<AppState>,
   Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>, StatusCode> {
+  // 检查模板是否被配置使用
+  let configs_index = match state.storage.get_configs().await {
+    Ok(index) => index,
+    Err(_) => return Err(StatusCode::INTERNAL_SERVER_ERROR),
+  };
+
+  // 查找是否有配置在使用这个模板
+  let using_configs: Vec<&GeneratedConfig> = configs_index
+    .configs
+    .iter()
+    .filter(|config| config.template_id == id)
+    .collect();
+
+  if !using_configs.is_empty() {
+    let config_names: Vec<String> = using_configs
+      .iter()
+      .map(|config| config.name.clone())
+      .collect();
+
+    return Ok(Json(serde_json::json!({
+      "error": "template_in_use",
+      "message": format!("模板正在被以下配置使用，无法删除: {}", config_names.join(", ")),
+      "using_configs": config_names
+    })));
+  }
+
   // 获取模板索引
   let mut templates_index = match state.storage.get_templates().await {
     Ok(index) => index,

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import {
   type CreateTemplateRequest,
   type Template,
@@ -81,9 +82,29 @@ export function TemplateManager() {
     setError(null);
   };
 
-  const handleDeleteTemplate = () => {
-    if (selectedTemplate) {
+  const handleDeleteTemplate = async () => {
+    if (!selectedTemplate) return;
+    
+    try {
+      // 先检查模板是否被使用
+      const usage = await api.checkTemplateUsage(selectedTemplate.id);
+      
+      if (usage.is_used) {
+        // 如果被使用，显示 toast 提示
+        toast.error(
+          `模板正在被以下配置使用，无法删除: ${usage.using_configs.join(", ")}`,
+          {
+            duration: 5000,
+          }
+        );
+        return;
+      }
+      
+      // 如果没有被使用，显示删除确认对话框
       setShowDeleteConfirm(true);
+    } catch (err) {
+      toast.error("检查模板使用情况失败");
+      console.error(err);
     }
   };
 
@@ -96,7 +117,9 @@ export function TemplateManager() {
       setTemplateConfig(null);
       await loadTemplates();
     } catch (err) {
-      setError("删除模板失败");
+      // 检查是否是特定的错误信息
+      const errorMessage = err instanceof Error ? err.message : "删除模板失败";
+      setError(errorMessage);
       console.error(err);
     } finally {
       setShowDeleteConfirm(false);
