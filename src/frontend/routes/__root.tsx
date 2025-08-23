@@ -1,5 +1,5 @@
-import { createRootRoute, Link, Outlet } from '@tanstack/react-router'
-import { TanStackRouterDevtools } from '@tanstack/router-devtools'
+import { Link, Outlet, createRootRoute } from "@tanstack/react-router";
+import { TanStackRouterDevtools } from "@tanstack/router-devtools";
 
 export const Route = createRootRoute({
   component: () => (
@@ -11,7 +11,9 @@ export const Route = createRootRoute({
             <div className="flex justify-between h-16">
               <div className="flex">
                 <div className="flex-shrink-0 flex items-center">
-                  <h1 className="text-xl font-bold text-gray-900">Sing-box 配置生成器</h1>
+                  <h1 className="text-xl font-bold text-gray-900">
+                    Sing-box 配置生成器
+                  </h1>
                 </div>
                 <div className="hidden sm:ml-6 sm:flex sm:space-x-8 items-center">
                   <Link
@@ -19,7 +21,8 @@ export const Route = createRootRoute({
                     className="text-gray-600 hover:text-gray-900 whitespace-nowrap h-16 px-3 font-medium text-sm transition-colors flex items-center rounded-md hover:bg-gray-100"
                     activeOptions={{ exact: false }}
                     activeProps={{
-                      className: "text-blue-600 bg-blue-50 whitespace-nowrap h-16 px-3 font-medium text-sm flex items-center rounded-md"
+                      className:
+                        "text-blue-600 bg-blue-50 whitespace-nowrap h-16 px-3 font-medium text-sm flex items-center rounded-md",
                     }}
                   >
                     配置模板
@@ -28,7 +31,8 @@ export const Route = createRootRoute({
                     to="/subscriptions"
                     className="text-gray-600 hover:text-gray-900 whitespace-nowrap h-16 px-3 font-medium text-sm transition-colors flex items-center rounded-md hover:bg-gray-100"
                     activeProps={{
-                      className: "text-blue-600 bg-blue-50 whitespace-nowrap h-16 px-3 font-medium text-sm flex items-center rounded-md"
+                      className:
+                        "text-blue-600 bg-blue-50 whitespace-nowrap h-16 px-3 font-medium text-sm flex items-center rounded-md",
                     }}
                   >
                     机场订阅
@@ -37,7 +41,8 @@ export const Route = createRootRoute({
                     to="/configs"
                     className="text-gray-600 hover:text-gray-900 whitespace-nowrap h-16 px-3 font-medium text-sm transition-colors flex items-center rounded-md hover:bg-gray-100"
                     activeProps={{
-                      className: "text-blue-600 bg-blue-50 whitespace-nowrap h-16 px-3 font-medium text-sm flex items-center rounded-md"
+                      className:
+                        "text-blue-600 bg-blue-50 whitespace-nowrap h-16 px-3 font-medium text-sm flex items-center rounded-md",
                     }}
                   >
                     配置生成
@@ -58,4 +63,4 @@ export const Route = createRootRoute({
       <TanStackRouterDevtools />
     </>
   ),
-})
+});

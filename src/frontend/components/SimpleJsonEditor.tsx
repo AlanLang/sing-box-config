@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from "react";
 
 interface SimpleJsonEditorProps {
   value: string;
@@ -7,14 +7,14 @@ interface SimpleJsonEditorProps {
   readOnly?: boolean;
 }
 
-export function SimpleJsonEditor({ 
-  value, 
-  onChange, 
-  height = 400, 
-  readOnly = false 
+export function SimpleJsonEditor({
+  value,
+  onChange,
+  height = 400,
+  readOnly = false,
 }: SimpleJsonEditorProps) {
   const [isValid, setIsValid] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string>('');
+  const [errorMessage, setErrorMessage] = useState<string>("");
 
   useEffect(() => {
     validateJson(value);
@@ -26,10 +26,12 @@ export function SimpleJsonEditor({
         JSON.parse(jsonString);
       }
       setIsValid(true);
-      setErrorMessage('');
+      setErrorMessage("");
     } catch (error) {
       setIsValid(false);
-      setErrorMessage(error instanceof Error ? error.message : '无效的JSON格式');
+      setErrorMessage(
+        error instanceof Error ? error.message : "无效的JSON格式",
+      );
     }
   };
 
@@ -57,9 +59,13 @@ export function SimpleJsonEditor({
       {!readOnly && (
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <div className={`flex items-center space-x-1 text-sm ${isValid ? 'text-green-600' : 'text-red-600'}`}>
-              <div className={`w-2 h-2 rounded-full ${isValid ? 'bg-green-500' : 'bg-red-500'}`}></div>
-              <span>{isValid ? 'JSON有效' : '格式错误'}</span>
+            <div
+              className={`flex items-center space-x-1 text-sm ${isValid ? "text-green-600" : "text-red-600"}`}
+            >
+              <div
+                className={`w-2 h-2 rounded-full ${isValid ? "bg-green-500" : "bg-red-500"}`}
+              ></div>
+              <span>{isValid ? "JSON有效" : "格式错误"}</span>
             </div>
           </div>
           <button
@@ -86,30 +92,24 @@ export function SimpleJsonEditor({
         onChange={handleChange}
         readOnly={readOnly}
         className={`w-full p-3 border rounded-lg font-mono text-sm ${
-          readOnly 
-            ? 'bg-gray-50 cursor-default' 
-            : 'bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
-        } ${
-          !isValid && !readOnly ? 'border-red-300' : 'border-gray-300'
-        }`}
-        style={{ 
+          readOnly
+            ? "bg-gray-50 cursor-default"
+            : "bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+        } ${!isValid && !readOnly ? "border-red-300" : "border-gray-300"}`}
+        style={{
           height: height,
-          lineHeight: '1.5',
-          resize: 'vertical'
+          lineHeight: "1.5",
+          resize: "vertical",
         }}
-        placeholder={readOnly ? '' : '请输入JSON配置...'}
+        placeholder={readOnly ? "" : "请输入JSON配置..."}
       />
 
       {/* 底部信息 */}
       <div className="flex items-center justify-between text-xs text-gray-500">
         <div>
-          行数: {value.split('\n').length} | 字符数: {value.length}
+          行数: {value.split("\n").length} | 字符数: {value.length}
         </div>
-        {!readOnly && (
-          <div className="text-gray-400">
-            可拖拽调整高度
-          </div>
-        )}
+        {!readOnly && <div className="text-gray-400">可拖拽调整高度</div>}
       </div>
     </div>
   );

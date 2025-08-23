@@ -1,5 +1,10 @@
-import { useState, useEffect } from 'react';
-import { api, Subscription, CreateSubscriptionRequest } from '../lib/api';
+import { Calendar, Globe, RefreshCw, Rss, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  type CreateSubscriptionRequest,
+  type Subscription,
+  api,
+} from "../lib/api";
 
 export function SubscriptionManager() {
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
@@ -18,7 +23,7 @@ export function SubscriptionManager() {
       const response = await api.getSubscriptions();
       setSubscriptions(response.subscriptions);
     } catch (err) {
-      setError('加载订阅失败');
+      setError("加载订阅失败");
       console.error(err);
     } finally {
       setLoading(false);
@@ -31,7 +36,7 @@ export function SubscriptionManager() {
       await api.refreshSubscription(id);
       await loadSubscriptions(); // 重新加载列表
     } catch (err) {
-      setError('刷新订阅失败');
+      setError("刷新订阅失败");
       console.error(err);
     } finally {
       setRefreshingId(null);
@@ -86,35 +91,111 @@ export function SubscriptionManager() {
           subscriptions.map((subscription) => (
             <div
               key={subscription.id}
-              className="border rounded-lg p-4 bg-white hover:border-gray-300 transition-colors"
+              className="relative bg-gradient-to-br from-white to-gray-50 border border-gray-200 rounded-xl p-6 overflow-hidden"
             >
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <h4 className="font-medium text-gray-900">{subscription.name}</h4>
-                  <p className="text-sm text-gray-600 mt-1 break-all">{subscription.url}</p>
-                  <div className="flex items-center space-x-4 mt-2 text-xs text-gray-400">
-                    <span>创建时间: {new Date(subscription.created_at).toLocaleString()}</span>
-                    {subscription.last_updated && (
-                      <span>最后更新: {new Date(subscription.last_updated).toLocaleString()}</span>
-                    )}
+              {/* 背景装饰 */}
+              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-50 to-transparent rounded-full -translate-y-16 translate-x-16 opacity-50"></div>
+
+              {/* 头部区域 */}
+              <div className="relative">
+                <div className="mb-4">
+                  <h4 className="text-lg font-semibold text-gray-900 mb-1">
+                    {subscription.name}
+                  </h4>
+                  <div className="w-12 h-1 bg-gradient-to-r from-green-500 to-teal-500 rounded-full"></div>
+                </div>
+
+                {/* 信息区域 */}
+                <div className="grid grid-cols-1 gap-4 mb-4">
+                  {/* 订阅链接信息 */}
+                  <div className="flex items-center space-x-3 p-3 bg-white/60 rounded-lg border border-gray-100">
+                    <div className="flex-shrink-0 w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                      <Globe size={14} className="text-blue-600" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                        订阅链接
+                      </p>
+                      <p
+                        className="text-sm font-medium text-gray-900 truncate"
+                        title={subscription.url}
+                      >
+                        {subscription.url}
+                      </p>
+                    </div>
                   </div>
                 </div>
-                
-                <div className="flex space-x-2 ml-4">
-                  <button
-                    onClick={() => refreshSubscription(subscription.id)}
-                    disabled={refreshingId === subscription.id}
-                    className={`px-3 py-1 text-sm rounded-lg transition-colors ${
-                      refreshingId === subscription.id
-                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                        : 'bg-green-100 text-green-700 hover:bg-green-200'
-                    }`}
-                  >
-                    {refreshingId === subscription.id ? '刷新中...' : '刷新'}
-                  </button>
-                  <button className="px-3 py-1 text-sm bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors">
-                    删除
-                  </button>
+
+                {/* 底部区域 */}
+                <div className="flex items-center justify-between">
+                  <div className="flex flex-col space-y-1">
+                    <div className="flex items-center text-xs text-gray-400">
+                      <Calendar size={12} className="mr-1.5" />
+                      <span>
+                        创建于{" "}
+                        {new Date(subscription.created_at).toLocaleDateString(
+                          "zh-CN",
+                          {
+                            year: "numeric",
+                            month: "short",
+                            day: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          },
+                        )}
+                      </span>
+                    </div>
+                    {subscription.last_updated && (
+                      <div className="flex items-center text-xs text-gray-400">
+                        <Rss size={12} className="mr-1.5" />
+                        <span>
+                          更新于{" "}
+                          {new Date(
+                            subscription.last_updated,
+                          ).toLocaleDateString("zh-CN", {
+                            year: "numeric",
+                            month: "short",
+                            day: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 操作按钮 */}
+                  <div className="flex items-center space-x-2">
+                    <button
+                      onClick={() => refreshSubscription(subscription.id)}
+                      disabled={refreshingId === subscription.id}
+                      className={`p-2.5 rounded-xl transition-all duration-200 flex items-center justify-center shadow-sm ${
+                        refreshingId === subscription.id
+                          ? "bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200"
+                          : "bg-green-500 text-white hover:bg-green-600 hover:shadow-md"
+                      }`}
+                      title={
+                        refreshingId === subscription.id
+                          ? "刷新中..."
+                          : "刷新订阅"
+                      }
+                    >
+                      <RefreshCw
+                        size={16}
+                        className={
+                          refreshingId === subscription.id ? "animate-spin" : ""
+                        }
+                      />
+                    </button>
+
+                    <button
+                      type="button"
+                      className="p-2.5 bg-red-50 text-red-500 rounded-xl hover:bg-red-100 transition-all duration-200 flex items-center justify-center shadow-sm hover:shadow-md border border-red-100"
+                      title="删除订阅"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -131,18 +212,22 @@ interface CreateSubscriptionFormProps {
   onError: (error: string) => void;
 }
 
-function CreateSubscriptionForm({ onSuccess, onCancel, onError }: CreateSubscriptionFormProps) {
+function CreateSubscriptionForm({
+  onSuccess,
+  onCancel,
+  onError,
+}: CreateSubscriptionFormProps) {
   const [formData, setFormData] = useState<CreateSubscriptionRequest>({
-    name: '',
-    url: '',
+    name: "",
+    url: "",
   });
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!formData.name.trim() || !formData.url.trim()) {
-      onError('请填写完整信息');
+      onError("请填写完整信息");
       return;
     }
 
@@ -151,7 +236,7 @@ function CreateSubscriptionForm({ onSuccess, onCancel, onError }: CreateSubscrip
       await api.createSubscription(formData);
       onSuccess();
     } catch (err) {
-      onError('创建订阅失败');
+      onError("创建订阅失败");
       console.error(err);
     } finally {
       setSubmitting(false);
@@ -159,9 +244,10 @@ function CreateSubscriptionForm({ onSuccess, onCancel, onError }: CreateSubscrip
   };
 
   return (
-    <div className="border rounded-lg p-4 bg-white">
-      <h3 className="text-lg font-medium text-gray-900 mb-4">添加新订阅</h3>
-      
+    <div className="relative bg-gradient-to-br from-white to-gray-50 border border-gray-200 rounded-xl p-6">
+      <h3 className="text-lg font-semibold text-gray-900 mb-4">添加新订阅</h3>
+      <div className="w-12 h-1 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full mb-4"></div>
+
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -176,7 +262,7 @@ function CreateSubscriptionForm({ onSuccess, onCancel, onError }: CreateSubscrip
             required
           />
         </div>
-        
+
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
             订阅链接 *
@@ -190,18 +276,18 @@ function CreateSubscriptionForm({ onSuccess, onCancel, onError }: CreateSubscrip
             required
           />
         </div>
-        
+
         <div className="flex space-x-3">
           <button
             type="submit"
             disabled={submitting}
             className={`flex-1 py-2 px-4 rounded-lg font-medium transition-colors ${
               submitting
-                ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                : 'bg-blue-600 text-white hover:bg-blue-700'
+                ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                : "bg-blue-600 text-white hover:bg-blue-700"
             }`}
           >
-            {submitting ? '创建中...' : '创建订阅'}
+            {submitting ? "创建中..." : "创建订阅"}
           </button>
           <button
             type="button"

@@ -49,12 +49,15 @@ export interface CreateConfigRequest {
 
 // API Service
 class ApiService {
-  private baseUrl = '/api';
+  private baseUrl = "/api";
 
-  private async request<T>(endpoint: string, options?: RequestInit): Promise<T> {
+  private async request<T>(
+    endpoint: string,
+    options?: RequestInit,
+  ): Promise<T> {
     const response = await fetch(`${this.baseUrl}${endpoint}`, {
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
         ...options?.headers,
       },
       ...options,
@@ -69,7 +72,7 @@ class ApiService {
 
   // Template APIs
   async getTemplates(): Promise<{ templates: Template[] }> {
-    return this.request('/templates');
+    return this.request("/templates");
   }
 
   async getTemplate(id: string): Promise<TemplateConfig> {
@@ -77,58 +80,60 @@ class ApiService {
   }
 
   async createTemplate(data: CreateTemplateRequest): Promise<{ id: string }> {
-    return this.request('/templates', {
-      method: 'POST',
+    return this.request("/templates", {
+      method: "POST",
       body: JSON.stringify(data),
     });
   }
 
   async updateTemplate(id: string, data: CreateTemplateRequest): Promise<void> {
     return this.request(`/templates/${id}`, {
-      method: 'PUT',
+      method: "PUT",
       body: JSON.stringify(data),
     });
   }
 
   async deleteTemplate(id: string): Promise<void> {
     return this.request(`/templates/${id}`, {
-      method: 'DELETE',
+      method: "DELETE",
     });
   }
 
   // Subscription APIs
   async getSubscriptions(): Promise<{ subscriptions: Subscription[] }> {
-    return this.request('/subscriptions');
+    return this.request("/subscriptions");
   }
 
-  async createSubscription(data: CreateSubscriptionRequest): Promise<{ id: string }> {
-    return this.request('/subscriptions', {
-      method: 'POST',
+  async createSubscription(
+    data: CreateSubscriptionRequest,
+  ): Promise<{ id: string }> {
+    return this.request("/subscriptions", {
+      method: "POST",
       body: JSON.stringify(data),
     });
   }
 
   async refreshSubscription(id: string): Promise<any> {
     return this.request(`/subscriptions/${id}/refresh`, {
-      method: 'POST',
+      method: "POST",
     });
   }
 
   // Config APIs
   async getConfigs(): Promise<{ configs: GeneratedConfig[] }> {
-    return this.request('/configs');
+    return this.request("/configs");
   }
 
   async createConfig(data: CreateConfigRequest): Promise<{ id: string }> {
-    return this.request('/configs', {
-      method: 'POST',
+    return this.request("/configs", {
+      method: "POST",
       body: JSON.stringify(data),
     });
   }
 
   async deleteConfig(id: string): Promise<void> {
     return this.request(`/configs/${id}`, {
-      method: 'DELETE',
+      method: "DELETE",
     });
   }
 

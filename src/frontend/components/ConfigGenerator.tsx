@@ -1,6 +1,20 @@
-import { useState, useEffect } from 'react';
-import { api, Template, Subscription, GeneratedConfig, CreateConfigRequest } from '../lib/api';
-import { Copy, Download, Trash2, Check, FileText, Rss, Calendar } from 'lucide-react';
+import {
+  Calendar,
+  Check,
+  Copy,
+  Download,
+  FileText,
+  Rss,
+  Trash2,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  type CreateConfigRequest,
+  type GeneratedConfig,
+  type Subscription,
+  type Template,
+  api,
+} from "../lib/api";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,7 +24,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from './ui/alert-dialog';
+} from "./ui/alert-dialog";
 
 export function ConfigGenerator() {
   const [templates, setTemplates] = useState<Template[]>([]);
@@ -20,7 +34,8 @@ export function ConfigGenerator() {
   const [error, setError] = useState<string | null>(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [deleteDialogConfig, setDeleteDialogConfig] = useState<GeneratedConfig | null>(null);
+  const [deleteDialogConfig, setDeleteDialogConfig] =
+    useState<GeneratedConfig | null>(null);
 
   useEffect(() => {
     loadData();
@@ -38,7 +53,7 @@ export function ConfigGenerator() {
       setSubscriptions(subscriptionsRes.subscriptions);
       setConfigs(configsRes.configs);
     } catch (err) {
-      setError('加载数据失败');
+      setError("加载数据失败");
       console.error(err);
     } finally {
       setLoading(false);
@@ -48,37 +63,37 @@ export function ConfigGenerator() {
   const copyDownloadLink = async (configId: string, token: string) => {
     try {
       const downloadUrl = `${window.location.origin}${api.getDownloadUrl(token)}`;
-      
+
       // 优先尝试现代的 clipboard API
       if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(downloadUrl);
       } else {
         // 兼容性方案：使用传统的 document.execCommand
-        const textArea = document.createElement('textarea');
+        const textArea = document.createElement("textarea");
         textArea.value = downloadUrl;
-        textArea.style.position = 'fixed';
-        textArea.style.opacity = '0';
+        textArea.style.position = "fixed";
+        textArea.style.opacity = "0";
         document.body.appendChild(textArea);
         textArea.focus();
         textArea.select();
-        
-        const successful = document.execCommand('copy');
+
+        const successful = document.execCommand("copy");
         document.body.removeChild(textArea);
-        
+
         if (!successful) {
-          throw new Error('execCommand failed');
+          throw new Error("execCommand failed");
         }
       }
-      
+
       setCopiedId(configId);
-      
+
       // 2秒后清除复制状态
       setTimeout(() => {
         setCopiedId(null);
       }, 2000);
     } catch (err) {
-      setError('复制链接失败，请手动复制下载地址');
-      console.error('Failed to copy:', err);
+      setError("复制链接失败，请手动复制下载地址");
+      console.error("Failed to copy:", err);
     }
   };
 
@@ -88,12 +103,12 @@ export function ConfigGenerator() {
 
   const confirmDeleteConfig = async () => {
     if (!deleteDialogConfig) return;
-    
+
     try {
       await api.deleteConfig(deleteDialogConfig.id);
       await loadData();
     } catch (err) {
-      setError('删除配置失败');
+      setError("删除配置失败");
       console.error(err);
     } finally {
       setDeleteDialogConfig(null);
@@ -152,9 +167,11 @@ export function ConfigGenerator() {
           </div>
         ) : (
           configs.map((config) => {
-            const template = templates.find(t => t.id === config.template_id);
-            const selectedSubs = subscriptions.filter(s => config.subscription_ids.includes(s.id));
-            
+            const template = templates.find((t) => t.id === config.template_id);
+            const selectedSubs = subscriptions.filter((s) =>
+              config.subscription_ids.includes(s.id),
+            );
+
             return (
               <div
                 key={config.id}
@@ -162,11 +179,13 @@ export function ConfigGenerator() {
               >
                 {/* 背景装饰 */}
                 <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-50 to-transparent rounded-full -translate-y-16 translate-x-16 opacity-50"></div>
-                
+
                 {/* 头部区域 */}
                 <div className="relative">
                   <div className="mb-4">
-                    <h4 className="text-lg font-semibold text-gray-900 mb-1">{config.name}</h4>
+                    <h4 className="text-lg font-semibold text-gray-900 mb-1">
+                      {config.name}
+                    </h4>
                     <div className="w-12 h-1 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full"></div>
                   </div>
 
@@ -178,8 +197,12 @@ export function ConfigGenerator() {
                         <FileText size={14} className="text-blue-600" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">模板</p>
-                        <p className="text-sm font-medium text-gray-900 truncate">{template?.name || '未知模板'}</p>
+                        <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                          模板
+                        </p>
+                        <p className="text-sm font-medium text-gray-900 truncate">
+                          {template?.name || "未知模板"}
+                        </p>
                       </div>
                     </div>
 
@@ -189,9 +212,13 @@ export function ConfigGenerator() {
                         <Rss size={14} className="text-green-600" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">订阅</p>
+                        <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                          订阅
+                        </p>
                         <p className="text-sm font-medium text-gray-900 truncate">
-                          {selectedSubs.length > 0 ? selectedSubs.map(s => s.name).join(' / ') : '无'}
+                          {selectedSubs.length > 0
+                            ? selectedSubs.map((s) => s.name).join(" / ")
+                            : "无"}
                         </p>
                       </div>
                     </div>
@@ -201,29 +228,45 @@ export function ConfigGenerator() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center text-xs text-gray-400">
                       <Calendar size={12} className="mr-1.5" />
-                      <span>创建于 {new Date(config.created_at).toLocaleDateString('zh-CN', { 
-                        year: 'numeric', 
-                        month: 'short', 
-                        day: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit'
-                      })}</span>
+                      <span>
+                        创建于{" "}
+                        {new Date(config.created_at).toLocaleDateString(
+                          "zh-CN",
+                          {
+                            year: "numeric",
+                            month: "short",
+                            day: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          },
+                        )}
+                      </span>
                     </div>
-                    
+
                     {/* 操作按钮 */}
                     <div className="flex items-center space-x-2">
                       <button
-                        onClick={() => copyDownloadLink(config.id, config.download_token)}
+                        onClick={() =>
+                          copyDownloadLink(config.id, config.download_token)
+                        }
                         className={`p-2.5 rounded-xl transition-all duration-200 flex items-center justify-center shadow-sm ${
                           copiedId === config.id
-                            ? 'bg-green-500 text-white shadow-green-200'
-                            : 'bg-white text-gray-600 hover:bg-gray-50 hover:shadow-md border border-gray-200'
+                            ? "bg-green-500 text-white shadow-green-200"
+                            : "bg-white text-gray-600 hover:bg-gray-50 hover:shadow-md border border-gray-200"
                         }`}
-                        title={copiedId === config.id ? '已复制链接!' : '复制下载链接'}
+                        title={
+                          copiedId === config.id
+                            ? "已复制链接!"
+                            : "复制下载链接"
+                        }
                       >
-                        {copiedId === config.id ? <Check size={16} /> : <Copy size={16} />}
+                        {copiedId === config.id ? (
+                          <Check size={16} />
+                        ) : (
+                          <Copy size={16} />
+                        )}
                       </button>
-                      
+
                       <a
                         href={api.getDownloadUrl(config.download_token)}
                         target="_blank"
@@ -233,8 +276,8 @@ export function ConfigGenerator() {
                       >
                         <Download size={16} />
                       </a>
-                      
-                      <button 
+
+                      <button
                         onClick={() => handleDeleteConfig(config)}
                         className="p-2.5 bg-red-50 text-red-500 rounded-xl hover:bg-red-100 transition-all duration-200 flex items-center justify-center shadow-sm hover:shadow-md border border-red-100"
                         title="删除配置"
@@ -251,7 +294,10 @@ export function ConfigGenerator() {
       </div>
 
       {/* 删除确认对话框 */}
-      <AlertDialog open={!!deleteDialogConfig} onOpenChange={() => setDeleteDialogConfig(null)}>
+      <AlertDialog
+        open={!!deleteDialogConfig}
+        onOpenChange={() => setDeleteDialogConfig(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>删除配置</AlertDialogTitle>
@@ -281,19 +327,29 @@ interface CreateConfigFormProps {
   onError: (error: string) => void;
 }
 
-function CreateConfigForm({ templates, subscriptions, onSuccess, onCancel, onError }: CreateConfigFormProps) {
+function CreateConfigForm({
+  templates,
+  subscriptions,
+  onSuccess,
+  onCancel,
+  onError,
+}: CreateConfigFormProps) {
   const [formData, setFormData] = useState<CreateConfigRequest>({
-    name: '',
-    template_id: '',
+    name: "",
+    template_id: "",
     subscription_ids: [],
   });
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!formData.name.trim() || !formData.template_id || formData.subscription_ids.length === 0) {
-      onError('请填写完整信息');
+
+    if (
+      !formData.name.trim() ||
+      !formData.template_id ||
+      formData.subscription_ids.length === 0
+    ) {
+      onError("请填写完整信息");
       return;
     }
 
@@ -302,7 +358,7 @@ function CreateConfigForm({ templates, subscriptions, onSuccess, onCancel, onErr
       await api.createConfig(formData);
       onSuccess();
     } catch (err) {
-      onError('创建配置失败');
+      onError("创建配置失败");
       console.error(err);
     } finally {
       setSubmitting(false);
@@ -310,18 +366,18 @@ function CreateConfigForm({ templates, subscriptions, onSuccess, onCancel, onErr
   };
 
   const toggleSubscription = (subId: string) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       subscription_ids: prev.subscription_ids.includes(subId)
-        ? prev.subscription_ids.filter(id => id !== subId)
-        : [...prev.subscription_ids, subId]
+        ? prev.subscription_ids.filter((id) => id !== subId)
+        : [...prev.subscription_ids, subId],
     }));
   };
 
   return (
     <div className="border rounded-lg p-4 bg-white">
       <h3 className="text-lg font-medium text-gray-900 mb-4">创建新配置</h3>
-      
+
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -336,14 +392,16 @@ function CreateConfigForm({ templates, subscriptions, onSuccess, onCancel, onErr
             required
           />
         </div>
-        
+
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
             选择模板 *
           </label>
           <select
             value={formData.template_id}
-            onChange={(e) => setFormData({ ...formData, template_id: e.target.value })}
+            onChange={(e) =>
+              setFormData({ ...formData, template_id: e.target.value })
+            }
             className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             required
           >
@@ -355,7 +413,7 @@ function CreateConfigForm({ templates, subscriptions, onSuccess, onCancel, onErr
             ))}
           </select>
         </div>
-        
+
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
             选择订阅 * (可多选)
@@ -371,28 +429,32 @@ function CreateConfigForm({ templates, subscriptions, onSuccess, onCancel, onErr
                 >
                   <input
                     type="checkbox"
-                    checked={formData.subscription_ids.includes(subscription.id)}
+                    checked={formData.subscription_ids.includes(
+                      subscription.id,
+                    )}
                     onChange={() => toggleSubscription(subscription.id)}
                     className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
                   />
-                  <span className="text-sm text-gray-900">{subscription.name}</span>
+                  <span className="text-sm text-gray-900">
+                    {subscription.name}
+                  </span>
                 </label>
               ))
             )}
           </div>
         </div>
-        
+
         <div className="flex space-x-3">
           <button
             type="submit"
             disabled={submitting}
             className={`flex-1 py-2 px-4 rounded-lg font-medium transition-colors ${
               submitting
-                ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                : 'bg-blue-600 text-white hover:bg-blue-700'
+                ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                : "bg-blue-600 text-white hover:bg-blue-700"
             }`}
           >
-            {submitting ? '创建中...' : '创建配置'}
+            {submitting ? "创建中..." : "创建配置"}
           </button>
           <button
             type="button"

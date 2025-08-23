@@ -1,6 +1,6 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { TemplateManager } from '../components/TemplateManager'
+import { createFileRoute } from "@tanstack/react-router";
+import { TemplateManager } from "../components/TemplateManager";
 
-export const Route = createFileRoute('/templates')({
+export const Route = createFileRoute("/templates")({
   component: TemplateManager,
-})
+});
