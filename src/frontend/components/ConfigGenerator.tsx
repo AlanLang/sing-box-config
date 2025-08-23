@@ -176,6 +176,9 @@ export function ConfigGenerator() {
             const selectedSubs = subscriptions.filter((s) =>
               config.subscription_ids.includes(s.id),
             );
+            const selectedFilters = filters.filter((f) =>
+              config.filter_ids?.includes(f.id),
+            );
 
             return (
               <div
@@ -225,6 +228,39 @@ export function ConfigGenerator() {
                             ? selectedSubs.map((s) => s.name).join(" / ")
                             : "无"}
                         </p>
+                      </div>
+                    </div>
+
+                    {/* 过滤器信息 */}
+                    <div className="flex items-center space-x-3 p-3 bg-white/60 rounded-lg border border-gray-100">
+                      <div className="flex-shrink-0 w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <Filter size={14} className="text-purple-600" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                          过滤器
+                        </p>
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {selectedFilters.length > 0 ? (
+                            selectedFilters.map((filter) => (
+                              <span
+                                key={filter.id}
+                                className={`inline-flex items-center px-2 py-1 text-xs font-medium rounded-full ${
+                                  filter.group_type === "select"
+                                    ? "bg-blue-100 text-blue-700"
+                                    : "bg-green-100 text-green-700"
+                                }`}
+                              >
+                                {filter.name}
+                                <span className="ml-1 text-xs opacity-75">
+                                  ({filter.group_type.toUpperCase()})
+                                </span>
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-sm font-medium text-gray-500">无过滤器</span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
