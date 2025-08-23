@@ -30,16 +30,21 @@ Code quality:
 - `cargo fmt` - Format Rust code
 
 Backend development:
-- `cargo run` - Start Rust backend server on port 3005
+- `cargo run` - Start Rust backend server (default port 3005)
 - `cargo build` - Build Rust backend
 - `cargo check` - Check Rust code without building
+
+Environment configuration:
+- Copy `.env.example` to `.env` to customize settings
+- `PORT` - Server port (default: 3005)
+- `RUST_LOG` - Log level (error, warn, info, debug, trace)
 
 ## Architecture
 
 This is a full-stack sing-box configuration management application:
 
 **Backend (Rust)**:
-- **Axum** web framework serving on port 3005
+- **Axum** web framework serving on configurable port (default: 3005)
 - **File-based storage** in `data/` directory (templates, subscriptions, configs)
 - **HTTP client** (reqwest) for fetching subscription data
 - **Multi-format parser** supporting ss://, vmess://, trojan://, and sing-box formats

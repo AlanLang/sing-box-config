@@ -58,8 +58,15 @@ async fn main() -> anyhow::Result<()> {
     .fallback_service(get_service(serve_dir))
     .with_state(app_state);
 
-  let addr = SocketAddr::from(([0, 0, 0, 0], 3005));
+  // 从环境变量读取端口，默认为 3005
+  let port = std::env::var("PORT")
+    .ok()
+    .and_then(|p| p.parse::<u16>().ok())
+    .unwrap_or(3005);
+    
+  let addr = SocketAddr::from(([0, 0, 0, 0], port));
   let listener = tokio::net::TcpListener::bind(addr).await?;
+  log::info!("Server starting on port {}", port);
   log::info!("Listening on {}", addr);
   axum::serve(listener, app).await?;
 
