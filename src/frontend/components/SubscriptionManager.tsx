@@ -1,5 +1,7 @@
-import { Calendar, Globe, RefreshCw, Rss, Trash2 } from "lucide-react";
+import { Calendar, Globe, Plus, RefreshCw, Rss, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useForm } from "@tanstack/react-form";
+import { toast } from "sonner";
 import {
   type CreateSubscriptionRequest,
   type Subscription,
@@ -15,6 +17,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "./ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "./ui/dialog";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
@@ -22,7 +32,7 @@ export function SubscriptionManager() {
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [subscriptionDialogOpen, setSubscriptionDialogOpen] = useState(false);
   const [refreshingId, setRefreshingId] = useState<string | null>(null);
   const [deleteDialogSubscription, setDeleteDialogSubscription] =
     useState<Subscription | null>(null);
@@ -55,6 +65,19 @@ export function SubscriptionManager() {
     } finally {
       setRefreshingId(null);
     }
+  };
+
+  const openCreateDialog = () => {
+    setSubscriptionDialogOpen(true);
+  };
+
+  const closeCreateDialog = () => {
+    setSubscriptionDialogOpen(false);
+  };
+
+  const handleCreateSuccess = async () => {
+    await loadSubscriptions();
+    closeCreateDialog();
   };
 
   const handleDeleteSubscription = (subscription: Subscription) => {
@@ -91,8 +114,9 @@ export function SubscriptionManager() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold text-gray-900">机场订阅</h2>
-        <Button onClick={() => setShowCreateForm(true)}>
-          + 添加订阅
+        <Button onClick={openCreateDialog} className="gap-2">
+          <Plus size={20} />
+          添加订阅
         </Button>
       </div>
 
@@ -102,23 +126,16 @@ export function SubscriptionManager() {
         </div>
       )}
 
-      {/* 创建订阅表单 */}
-      {showCreateForm && (
-        <CreateSubscriptionForm
-          onSuccess={() => {
-            setShowCreateForm(false);
-            loadSubscriptions();
-          }}
-          onCancel={() => setShowCreateForm(false)}
-          onError={setError}
-        />
-      )}
-
       {/* 订阅列表 */}
       <div className="space-y-4">
         {subscriptions.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
-            暂无订阅，请添加第一个机场订阅
+          <div className="text-center py-12">
+            <Rss className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+            <p className="text-gray-500 mb-4">暂无订阅</p>
+            <Button onClick={openCreateDialog} className="gap-2">
+              <Plus size={16} />
+              创建第一个订阅
+            </Button>
           </div>
         ) : (
           subscriptions.map((subscription) => (
@@ -259,6 +276,23 @@ export function SubscriptionManager() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* 创建订阅对话框 */}
+      <Dialog open={subscriptionDialogOpen} onOpenChange={setSubscriptionDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>添加订阅</DialogTitle>
+            <DialogDescription>
+              添加一个新的机场订阅，系统会立即下载订阅数据
+            </DialogDescription>
+          </DialogHeader>
+
+          <CreateSubscriptionForm
+            onSuccess={handleCreateSuccess}
+            onCancel={closeCreateDialog}
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -266,90 +300,138 @@ export function SubscriptionManager() {
 interface CreateSubscriptionFormProps {
   onSuccess: () => void;
   onCancel: () => void;
-  onError: (error: string) => void;
 }
 
 function CreateSubscriptionForm({
   onSuccess,
   onCancel,
-  onError,
 }: CreateSubscriptionFormProps) {
-  const [formData, setFormData] = useState<CreateSubscriptionRequest>({
-    name: "",
-    url: "",
+  const form = useForm({
+    defaultValues: {
+      name: "",
+      url: "",
+    },
+    onSubmit: async ({ value }) => {
+      try {
+        // 1. 创建订阅
+        const result = await api.createSubscription(value);
+        toast.success("订阅创建成功");
+        
+        // 2. 立即刷新订阅数据
+        try {
+          await api.refreshSubscription(result.id);
+          toast.success("订阅数据下载成功");
+        } catch (refreshErr) {
+          toast.warning("订阅创建成功，但下载数据失败，请手动刷新");
+          console.error("Refresh subscription failed:", refreshErr);
+        }
+        
+        onSuccess();
+      } catch (err) {
+        toast.error("创建订阅失败");
+        console.error(err);
+      }
+    },
   });
-  const [submitting, setSubmitting] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!formData.name.trim() || !formData.url.trim()) {
-      onError("请填写完整信息");
-      return;
-    }
-
-    try {
-      setSubmitting(true);
-      await api.createSubscription(formData);
-      onSuccess();
-    } catch (err) {
-      onError("创建订阅失败");
-      console.error(err);
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   return (
-    <div className="relative bg-gradient-to-br from-white to-gray-50 border border-gray-200 rounded-xl p-6">
-      <h3 className="text-lg font-semibold text-gray-900 mb-4">添加新订阅</h3>
-      <div className="w-12 h-1 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full mb-4"></div>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        form.handleSubmit();
+      }}
+      className="space-y-4"
+    >
+      <form.Field
+        name="name"
+        validators={{
+          onChange: ({ value }) => {
+            if (!value || !value.trim()) {
+              return "请输入订阅名称";
+            }
+          },
+        }}
+      >
+        {(field) => (
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              订阅名称 *
+            </label>
+            <Input
+              type="text"
+              name={field.name}
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(e) => field.handleChange(e.target.value)}
+              placeholder="例如: 机场A"
+              className={field.state.meta.errors.length > 0 ? "border-red-500 focus-visible:ring-red-500" : ""}
+            />
+            {field.state.meta.errors.length > 0 && (
+              <p className="text-red-500 text-xs mt-1">{field.state.meta.errors[0]}</p>
+            )}
+          </div>
+        )}
+      </form.Field>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            订阅名称 *
-          </label>
-          <Input
-            type="text"
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            placeholder="例如: 机场A"
-            required
-          />
-        </div>
+      <form.Field
+        name="url"
+        validators={{
+          onChange: ({ value }) => {
+            if (!value || !value.trim()) {
+              return "请输入订阅链接";
+            }
+            try {
+              new URL(value);
+            } catch {
+              return "请输入有效的订阅链接";
+            }
+          },
+        }}
+      >
+        {(field) => (
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              订阅链接 *
+            </label>
+            <Input
+              type="url"
+              name={field.name}
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(e) => field.handleChange(e.target.value)}
+              placeholder="https://example.com/subscribe?token=..."
+              className={field.state.meta.errors.length > 0 ? "border-red-500 focus-visible:ring-red-500" : ""}
+            />
+            {field.state.meta.errors.length > 0 && (
+              <p className="text-red-500 text-xs mt-1">{field.state.meta.errors[0]}</p>
+            )}
+          </div>
+        )}
+      </form.Field>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            订阅链接 *
-          </label>
-          <Input
-            type="url"
-            value={formData.url}
-            onChange={(e) => setFormData({ ...formData, url: e.target.value })}
-            placeholder="https://example.com/subscribe?token=..."
-            required
-          />
-        </div>
-
-        <div className="flex space-x-3">
-          <Button
-            type="submit"
-            disabled={submitting}
-            className="flex-1"
-          >
-            {submitting ? "创建中..." : "创建订阅"}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onCancel}
-            className="flex-1"
-          >
-            取消
-          </Button>
-        </div>
-      </form>
-    </div>
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onCancel}
+          disabled={form.state.isSubmitting}
+        >
+          取消
+        </Button>
+        <form.Subscribe
+          selector={(state) => ({ 
+            canSubmit: state.canSubmit, 
+            isSubmitting: state.isSubmitting 
+          })}
+        >
+          {({ canSubmit, isSubmitting }) => (
+            <Button type="submit" disabled={!canSubmit || isSubmitting}>
+              {isSubmitting ? "创建中..." : "创建订阅"}
+            </Button>
+          )}
+        </form.Subscribe>
+      </DialogFooter>
+    </form>
   );
 }
