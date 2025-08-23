@@ -283,7 +283,10 @@ async fn refresh_subscription(
     .await
   {
     Ok(cache) => Ok(Json(cache)),
-    Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+    Err(e) => {
+      log::error!("Failed to refresh subscription {}: {:?}", subscription.name, e);
+      Err(StatusCode::INTERNAL_SERVER_ERROR)
+    }
   }
 }
 

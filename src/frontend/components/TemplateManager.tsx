@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import { Plus } from "lucide-react";
 import { useForm } from "@tanstack/react-form";
+import { Plus } from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   type CreateTemplateRequest,
@@ -19,6 +19,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "./ui/alert-dialog";
+import { Button } from "./ui/button";
 import {
   Drawer,
   DrawerContent,
@@ -27,7 +28,6 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "./ui/drawer";
-import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
 type ViewMode = "list" | "edit" | "create";
@@ -95,22 +95,22 @@ export function TemplateManager() {
 
   const handleDeleteTemplate = async () => {
     if (!selectedTemplate) return;
-    
+
     try {
       // 先检查模板是否被使用
       const usage = await api.checkTemplateUsage(selectedTemplate.id);
-      
+
       if (usage.is_used) {
         // 如果被使用，显示 toast 提示
         toast.error(
           `模板正在被以下配置使用，无法删除: ${usage.using_configs.join(", ")}`,
           {
             duration: 5000,
-          }
+          },
         );
         return;
       }
-      
+
       // 如果没有被使用，显示删除确认对话框
       setShowDeleteConfirm(true);
     } catch (err) {
@@ -148,7 +148,6 @@ export function TemplateManager() {
       </div>
     );
   }
-
 
   // 编辑模板视图
   if (viewMode === "edit" && selectedTemplate && templateConfig) {
@@ -254,16 +253,10 @@ export function TemplateManager() {
                 </div>
 
                 <div className="flex space-x-3">
-                  <Button
-                    onClick={handleEditTemplate}
-                    variant="secondary"
-                  >
+                  <Button onClick={handleEditTemplate} variant="secondary">
                     编辑模板
                   </Button>
-                  <Button
-                    onClick={handleDeleteTemplate}
-                    variant="destructive"
-                  >
+                  <Button onClick={handleDeleteTemplate} variant="destructive">
                     删除模板
                   </Button>
                 </div>
@@ -298,7 +291,10 @@ export function TemplateManager() {
       </AlertDialog>
 
       {/* 创建模板抽屉 */}
-      <Drawer open={createTemplateSheetOpen} onOpenChange={setCreateTemplateSheetOpen}>
+      <Drawer
+        open={createTemplateSheetOpen}
+        onOpenChange={setCreateTemplateSheetOpen}
+      >
         <DrawerContent className="flex flex-col h-full">
           <DrawerHeader className="flex-shrink-0">
             <DrawerTitle>新建模板</DrawerTitle>
@@ -314,7 +310,9 @@ export function TemplateManager() {
                 setCreateTemplateSheetOpen(false);
                 // 尝试选中新创建的模板
                 setTimeout(() => {
-                  const newTemplate = templates.find((t) => t.id === newTemplateId);
+                  const newTemplate = templates.find(
+                    (t) => t.id === newTemplateId,
+                  );
                   if (newTemplate) {
                     loadTemplateConfig(newTemplate);
                   }
@@ -352,7 +350,7 @@ function CreateTemplateForm({
     onSubmit: async ({ value }) => {
       try {
         const config = JSON.parse(jsonValue);
-        
+
         const result = await api.createTemplate({
           name: value.name,
           description: value.description,
@@ -398,69 +396,80 @@ function CreateTemplateForm({
 
         {/* 名称和描述并排 */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 flex-shrink-0 mb-6">
-        <form.Field
-          name="name"
-          validators={{
-            onChange: ({ value }) => {
-              if (!value || !value.trim()) {
-                return "请输入模板名称";
-              }
-            },
-          }}
-        >
-          {(field) => (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                模板名称 *
-              </label>
-              <Input
-                type="text"
-                name={field.name}
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(e) => field.handleChange(e.target.value)}
-                placeholder="例如: 基础模板"
-                className={field.state.meta.errors.length > 0 ? "border-red-500 focus-visible:ring-red-500" : ""}
-              />
-              {field.state.meta.errors.length > 0 && (
-                <p className="text-red-500 text-xs mt-1">{field.state.meta.errors[0]}</p>
-              )}
-            </div>
-          )}
-        </form.Field>
+          <form.Field
+            name="name"
+            validators={{
+              onChange: ({ value }) => {
+                if (!value || !value.trim()) {
+                  return "请输入模板名称";
+                }
+              },
+            }}
+          >
+            {(field) => (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  模板名称 *
+                </label>
+                <Input
+                  type="text"
+                  name={field.name}
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  placeholder="例如: 基础模板"
+                  className={
+                    field.state.meta.errors.length > 0
+                      ? "border-red-500 focus-visible:ring-red-500"
+                      : ""
+                  }
+                />
+                {field.state.meta.errors.length > 0 && (
+                  <p className="text-red-500 text-xs mt-1">
+                    {field.state.meta.errors[0]}
+                  </p>
+                )}
+              </div>
+            )}
+          </form.Field>
 
-        <form.Field
-          name="description"
-          validators={{
-            onChange: ({ value }) => {
-              if (!value || !value.trim()) {
-                return "请输入模板描述";
-              }
-            },
-          }}
-        >
-          {(field) => (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                模板描述 *
-              </label>
-              <Input
-                type="text"
-                name={field.name}
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(e) => field.handleChange(e.target.value)}
-                placeholder="简短描述模板用途"
-                className={field.state.meta.errors.length > 0 ? "border-red-500 focus-visible:ring-red-500" : ""}
-              />
-              {field.state.meta.errors.length > 0 && (
-                <p className="text-red-500 text-xs mt-1">{field.state.meta.errors[0]}</p>
-              )}
-            </div>
-          )}
-        </form.Field>
-      </div>
-
+          <form.Field
+            name="description"
+            validators={{
+              onChange: ({ value }) => {
+                if (!value || !value.trim()) {
+                  return "请输入模板描述";
+                }
+              },
+            }}
+          >
+            {(field) => (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  模板描述 *
+                </label>
+                <Input
+                  type="text"
+                  name={field.name}
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  placeholder="简短描述模板用途"
+                  className={
+                    field.state.meta.errors.length > 0
+                      ? "border-red-500 focus-visible:ring-red-500"
+                      : ""
+                  }
+                />
+                {field.state.meta.errors.length > 0 && (
+                  <p className="text-red-500 text-xs mt-1">
+                    {field.state.meta.errors[0]}
+                  </p>
+                )}
+              </div>
+            )}
+          </form.Field>
+        </div>
       </form>
 
       {/* 按钮在底部 */}
@@ -474,14 +483,14 @@ function CreateTemplateForm({
           取消
         </Button>
         <form.Subscribe
-          selector={(state) => ({ 
-            canSubmit: state.canSubmit, 
-            isSubmitting: state.isSubmitting 
+          selector={(state) => ({
+            canSubmit: state.canSubmit,
+            isSubmitting: state.isSubmitting,
           })}
         >
           {({ canSubmit, isSubmitting }) => (
-            <Button 
-              type="submit" 
+            <Button
+              type="submit"
               disabled={!canSubmit || isSubmitting}
               onClick={(e) => {
                 e.preventDefault();
@@ -557,10 +566,7 @@ function EditTemplateForm({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold text-gray-900">编辑模板</h2>
-        <Button
-          variant="ghost"
-          onClick={onCancel}
-        >
+        <Button variant="ghost" onClick={onCancel}>
           ← 返回详情
         </Button>
       </div>

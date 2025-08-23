@@ -46,21 +46,44 @@ impl SubscriptionService {
     content: &str,
     subscription_name: &str,
   ) -> Result<Vec<ProxyNode>> {
-    // 尝试不同的解析方式
+    log::debug!("Parsing subscription {} with content length: {}", subscription_name, content.len());
+    log::debug!("Content preview: {}", &content[..std::cmp::min(200, content.len())]);
 
     // 1. 尝试解析为 JSON (sing-box 格式)
     if let Ok(json_config) = serde_json::from_str::<Value>(content) {
+      log::debug!("Content appears to be JSON");
       return self.parse_singbox_config(&json_config, subscription_name);
     }
 
     // 2. 尝试解析为 Base64 编码的内容
-    if let Ok(decoded) = general_purpose::STANDARD.decode(content.trim()) {
-      if let Ok(decoded_str) = String::from_utf8(decoded) {
-        return self.parse_proxy_links(&decoded_str, subscription_name);
+    let trimmed_content = content.trim();
+    
+    // 尝试修复Base64填充问题
+    let mut base64_content = trimmed_content.to_string();
+    while base64_content.len() % 4 != 0 {
+      base64_content.push('=');
+    }
+    
+    match general_purpose::STANDARD.decode(&base64_content) {
+      Ok(decoded_bytes) => {
+        match String::from_utf8(decoded_bytes) {
+          Ok(decoded_str) => {
+            log::debug!("Successfully decoded base64 content");
+            log::debug!("Decoded content preview: {}", &decoded_str[..std::cmp::min(200, decoded_str.len())]);
+            return self.parse_proxy_links(&decoded_str, subscription_name);
+          }
+          Err(e) => {
+            log::debug!("Failed to convert decoded bytes to UTF-8: {}", e);
+          }
+        }
+      }
+      Err(e) => {
+        log::debug!("Failed to decode as base64: {}", e);
       }
     }
 
     // 3. 直接尝试解析为代理链接
+    log::debug!("Trying to parse as direct proxy links");
     self.parse_proxy_links(content, subscription_name)
   }
 
@@ -112,16 +135,26 @@ impl SubscriptionService {
   fn parse_proxy_links(&self, content: &str, subscription_name: &str) -> Result<Vec<ProxyNode>> {
     let mut nodes = Vec::new();
     let mut index = 1;
+    let lines: Vec<&str> = content.lines().collect();
+    
+    log::debug!("Parsing {} lines from subscription {}", lines.len(), subscription_name);
 
-    for line in content.lines() {
+    for line in lines {
       let line = line.trim();
       if line.is_empty() {
         continue;
       }
+      
+      log::debug!("Processing line {}: {}", index, &line[..std::cmp::min(100, line.len())]);
 
-      if let Ok(node) = self.parse_single_proxy_link(line, subscription_name, index) {
-        nodes.push(node);
-        index += 1;
+      match self.parse_single_proxy_link(line, subscription_name, index) {
+        Ok(node) => {
+          nodes.push(node);
+          index += 1;
+        }
+        Err(e) => {
+          log::warn!("Failed to parse proxy link {}: {}", index, e);
+        }
       }
     }
 
@@ -131,6 +164,7 @@ impl SubscriptionService {
       ));
     }
 
+    log::info!("Successfully parsed {} proxy nodes", nodes.len());
     Ok(nodes)
   }
 
@@ -253,8 +287,8 @@ impl SubscriptionService {
   }
 
   fn parse_trojan(&self, link: &str, subscription_name: &str, index: usize) -> Result<ProxyNode> {
-    // trojan://password@server:port#name
-    let url = url::Url::parse(link)?;
+    // trojan://password@server:port?params#name
+    let url = url::Url::parse(link).context(format!("Failed to parse URL: {}", link))?;
 
     let host = url.host_str().context("Missing host")?;
     let port = url.port().context("Missing port")?;
@@ -275,6 +309,42 @@ impl SubscriptionService {
     config.insert("server".to_string(), Value::String(host.to_string()));
     config.insert("server_port".to_string(), Value::Number(port.into()));
     config.insert("password".to_string(), Value::String(password.to_string()));
+    
+    // 处理TLS配置 - trojan默认使用TLS
+    let mut tls_config = IndexMap::new();
+    tls_config.insert("enabled".to_string(), Value::Bool(true));
+    
+    // 处理查询参数
+    for (key, value) in url.query_pairs() {
+      match key.as_ref() {
+        "allowInsecure" => {
+          let insecure = if let Ok(val) = value.parse::<bool>() {
+            val
+          } else if value == "1" {
+            true
+          } else {
+            false
+          };
+          tls_config.insert("insecure".to_string(), Value::Bool(insecure));
+        },
+        "sni" => {
+          tls_config.insert("server_name".to_string(), Value::String(value.to_string()));
+        },
+        "peer" => {
+          // peer 参数通常也用作 server_name
+          tls_config.insert("server_name".to_string(), Value::String(value.to_string()));
+        },
+        _ => {
+          // 其他参数暂时忽略或记录为调试信息
+          log::debug!("Ignored trojan parameter: {}={}", key, value);
+        }
+      }
+    }
+    
+    // 将TLS配置添加到主配置中
+    config.insert("tls".to_string(), Value::Object(tls_config.into_iter().collect()));
+
+    log::debug!("Parsed trojan node: {} -> {:?}", link, config);
 
     Ok(ProxyNode {
       name: node_name,

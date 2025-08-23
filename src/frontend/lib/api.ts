@@ -109,7 +109,9 @@ class ApiService {
     });
   }
 
-  async checkTemplateUsage(id: string): Promise<{ is_used: boolean; using_configs: string[] }> {
+  async checkTemplateUsage(
+    id: string,
+  ): Promise<{ is_used: boolean; using_configs: string[] }> {
     return this.request(`/templates/${id}/usage`);
   }
 
@@ -117,12 +119,12 @@ class ApiService {
     const response = await this.request<any>(`/templates/${id}`, {
       method: "DELETE",
     });
-    
+
     // 检查是否返回了错误信息（模板被使用）
     if (response && response.error === "template_in_use") {
       throw new Error(response.message);
     }
-    
+
     return response;
   }
 

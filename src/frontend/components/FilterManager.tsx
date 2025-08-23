@@ -1,12 +1,8 @@
+import { useForm } from "@tanstack/react-form";
 import { Edit, Filter, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useForm } from "@tanstack/react-form";
 import { toast } from "sonner";
-import {
-  type CreateFilterRequest,
-  type Filter as FilterType,
-  api,
-} from "../lib/api";
+import { type Filter as FilterType, api } from "../lib/api";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,6 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "./ui/alert-dialog";
+import { Button } from "./ui/button";
 import {
   Dialog,
   DialogContent,
@@ -25,6 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "./ui/dialog";
+import { Input } from "./ui/input";
 import {
   Select,
   SelectContent,
@@ -32,8 +30,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
-import { Button } from "./ui/button";
-import { Input } from "./ui/input";
 
 export function FilterManager() {
   const [filters, setFilters] = useState<FilterType[]>([]);
@@ -41,7 +37,8 @@ export function FilterManager() {
   const [error, setError] = useState<string | null>(null);
   const [filterDialogOpen, setFilterDialogOpen] = useState(false);
   const [editingFilter, setEditingFilter] = useState<FilterType | null>(null);
-  const [deleteDialogFilter, setDeleteDialogFilter] = useState<FilterType | null>(null);
+  const [deleteDialogFilter, setDeleteDialogFilter] =
+    useState<FilterType | null>(null);
 
   useEffect(() => {
     loadFilters();
@@ -116,10 +113,7 @@ export function FilterManager() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold text-gray-900">过滤器管理</h2>
-        <Button
-          onClick={openCreateDialog}
-          className="gap-2"
-        >
+        <Button onClick={openCreateDialog} className="gap-2">
           <Plus size={20} />
           添加过滤器
         </Button>
@@ -131,17 +125,12 @@ export function FilterManager() {
         </div>
       )}
 
-
-
       <div className="space-y-4">
         {filters.length === 0 ? (
           <div className="text-center py-12">
             <Filter className="w-12 h-12 text-gray-400 mx-auto mb-4" />
             <p className="text-gray-500 mb-4">暂无过滤器</p>
-            <Button
-              onClick={openCreateDialog}
-              className="gap-2"
-            >
+            <Button onClick={openCreateDialog} className="gap-2">
               <Plus size={16} />
               创建第一个过滤器
             </Button>
@@ -162,11 +151,13 @@ export function FilterManager() {
                       <h3 className="text-lg font-semibold text-gray-900">
                         {filter.name}
                       </h3>
-                      <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                        filter.group_type === "select" 
-                          ? "bg-blue-100 text-blue-700" 
-                          : "bg-green-100 text-green-700"
-                      }`}>
+                      <span
+                        className={`px-2 py-1 text-xs font-medium rounded-full ${
+                          filter.group_type === "select"
+                            ? "bg-blue-100 text-blue-700"
+                            : "bg-green-100 text-green-700"
+                        }`}
+                      >
                         {filter.group_type.toUpperCase()}
                       </span>
                     </div>
@@ -218,10 +209,9 @@ export function FilterManager() {
               {editingFilter ? "编辑过滤器" : "创建过滤器"}
             </DialogTitle>
             <DialogDescription>
-              {editingFilter 
-                ? "修改过滤器的配置信息" 
-                : "创建一个新的节点过滤器，用于按条件筛选代理节点"
-              }
+              {editingFilter
+                ? "修改过滤器的配置信息"
+                : "创建一个新的节点过滤器，用于按条件筛选代理节点"}
             </DialogDescription>
           </DialogHeader>
 
@@ -274,7 +264,8 @@ function FilterForm({ editingFilter, onSuccess, onCancel }: FilterFormProps) {
     defaultValues: {
       name: editingFilter?.name || "",
       filter_pattern: editingFilter?.filter_pattern || "",
-      group_type: editingFilter?.group_type || "select" as "select" | "urltest",
+      group_type:
+        editingFilter?.group_type || ("select" as "select" | "urltest"),
     },
     onSubmit: async ({ value }) => {
       try {
@@ -287,7 +278,9 @@ function FilterForm({ editingFilter, onSuccess, onCancel }: FilterFormProps) {
         }
         onSuccess();
       } catch (err) {
-        const errorMessage = editingFilter ? "更新过滤器失败" : "创建过滤器失败";
+        const errorMessage = editingFilter
+          ? "更新过滤器失败"
+          : "创建过滤器失败";
         toast.error(errorMessage);
         console.error(err);
       }
@@ -343,10 +336,16 @@ function FilterForm({ editingFilter, onSuccess, onCancel }: FilterFormProps) {
                 onBlur={field.handleBlur}
                 onChange={(e) => field.handleChange(e.target.value)}
                 placeholder="例如：日本节点"
-                className={field.state.meta.errors.length > 0 ? "border-red-500 focus-visible:ring-red-500" : ""}
+                className={
+                  field.state.meta.errors.length > 0
+                    ? "border-red-500 focus-visible:ring-red-500"
+                    : ""
+                }
               />
               {field.state.meta.errors.length > 0 && (
-                <p className="text-red-500 text-xs mt-1">{field.state.meta.errors[0]}</p>
+                <p className="text-red-500 text-xs mt-1">
+                  {field.state.meta.errors[0]}
+                </p>
               )}
             </div>
           )}
@@ -367,11 +366,19 @@ function FilterForm({ editingFilter, onSuccess, onCancel }: FilterFormProps) {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 组类型 *
               </label>
-              <Select 
-                value={field.state.value} 
-                onValueChange={(value) => field.handleChange(value as "select" | "urltest")}
+              <Select
+                value={field.state.value}
+                onValueChange={(value) =>
+                  field.handleChange(value as "select" | "urltest")
+                }
               >
-                <SelectTrigger className={field.state.meta.errors.length > 0 ? "border-red-500 focus:ring-red-500" : ""}>
+                <SelectTrigger
+                  className={
+                    field.state.meta.errors.length > 0
+                      ? "border-red-500 focus:ring-red-500"
+                      : ""
+                  }
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -380,7 +387,9 @@ function FilterForm({ editingFilter, onSuccess, onCancel }: FilterFormProps) {
                 </SelectContent>
               </Select>
               {field.state.meta.errors.length > 0 && (
-                <p className="text-red-500 text-xs mt-1">{field.state.meta.errors[0]}</p>
+                <p className="text-red-500 text-xs mt-1">
+                  {field.state.meta.errors[0]}
+                </p>
               )}
             </div>
           )}
@@ -409,10 +418,16 @@ function FilterForm({ editingFilter, onSuccess, onCancel }: FilterFormProps) {
               onBlur={field.handleBlur}
               onChange={(e) => field.handleChange(e.target.value)}
               placeholder="例如：日本|JP|jp (使用|分割多个关键字)"
-              className={field.state.meta.errors.length > 0 ? "border-red-500 focus-visible:ring-red-500" : ""}
+              className={
+                field.state.meta.errors.length > 0
+                  ? "border-red-500 focus-visible:ring-red-500"
+                  : ""
+              }
             />
             {field.state.meta.errors.length > 0 && (
-              <p className="text-red-500 text-xs mt-1">{field.state.meta.errors[0]}</p>
+              <p className="text-red-500 text-xs mt-1">
+                {field.state.meta.errors[0]}
+              </p>
             )}
             <p className="text-sm text-gray-500 mt-1">
               使用"|"分割多个关键字，系统会匹配包含任意一个关键字的节点名称
@@ -431,9 +446,9 @@ function FilterForm({ editingFilter, onSuccess, onCancel }: FilterFormProps) {
           取消
         </Button>
         <form.Subscribe
-          selector={(state) => ({ 
-            canSubmit: state.canSubmit, 
-            isSubmitting: state.isSubmitting 
+          selector={(state) => ({
+            canSubmit: state.canSubmit,
+            isSubmitting: state.isSubmitting,
           })}
         >
           {({ canSubmit, isSubmitting }) => (
@@ -443,8 +458,8 @@ function FilterForm({ editingFilter, onSuccess, onCancel }: FilterFormProps) {
                   ? "更新中..."
                   : "创建中..."
                 : editingFilter
-                ? "更新过滤器"
-                : "创建过滤器"}
+                  ? "更新过滤器"
+                  : "创建过滤器"}
             </Button>
           )}
         </form.Subscribe>

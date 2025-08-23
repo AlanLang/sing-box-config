@@ -1,12 +1,8 @@
+import { useForm } from "@tanstack/react-form";
 import { Calendar, Globe, Plus, RefreshCw, Rss, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useForm } from "@tanstack/react-form";
 import { toast } from "sonner";
-import {
-  type CreateSubscriptionRequest,
-  type Subscription,
-  api,
-} from "../lib/api";
+import { type Subscription, api } from "../lib/api";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,6 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "./ui/alert-dialog";
+import { Button } from "./ui/button";
 import {
   Dialog,
   DialogContent,
@@ -25,7 +22,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "./ui/dialog";
-import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
 export function SubscriptionManager() {
@@ -278,7 +274,10 @@ export function SubscriptionManager() {
       </AlertDialog>
 
       {/* 创建订阅对话框 */}
-      <Dialog open={subscriptionDialogOpen} onOpenChange={setSubscriptionDialogOpen}>
+      <Dialog
+        open={subscriptionDialogOpen}
+        onOpenChange={setSubscriptionDialogOpen}
+      >
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
             <DialogTitle>添加订阅</DialogTitle>
@@ -316,7 +315,7 @@ function CreateSubscriptionForm({
         // 1. 创建订阅
         const result = await api.createSubscription(value);
         toast.success("订阅创建成功");
-        
+
         // 2. 立即刷新订阅数据
         try {
           await api.refreshSubscription(result.id);
@@ -325,7 +324,7 @@ function CreateSubscriptionForm({
           toast.warning("订阅创建成功，但下载数据失败，请手动刷新");
           console.error("Refresh subscription failed:", refreshErr);
         }
-        
+
         onSuccess();
       } catch (err) {
         toast.error("创建订阅失败");
@@ -365,10 +364,16 @@ function CreateSubscriptionForm({
               onBlur={field.handleBlur}
               onChange={(e) => field.handleChange(e.target.value)}
               placeholder="例如: 机场A"
-              className={field.state.meta.errors.length > 0 ? "border-red-500 focus-visible:ring-red-500" : ""}
+              className={
+                field.state.meta.errors.length > 0
+                  ? "border-red-500 focus-visible:ring-red-500"
+                  : ""
+              }
             />
             {field.state.meta.errors.length > 0 && (
-              <p className="text-red-500 text-xs mt-1">{field.state.meta.errors[0]}</p>
+              <p className="text-red-500 text-xs mt-1">
+                {field.state.meta.errors[0]}
+              </p>
             )}
           </div>
         )}
@@ -401,10 +406,16 @@ function CreateSubscriptionForm({
               onBlur={field.handleBlur}
               onChange={(e) => field.handleChange(e.target.value)}
               placeholder="https://example.com/subscribe?token=..."
-              className={field.state.meta.errors.length > 0 ? "border-red-500 focus-visible:ring-red-500" : ""}
+              className={
+                field.state.meta.errors.length > 0
+                  ? "border-red-500 focus-visible:ring-red-500"
+                  : ""
+              }
             />
             {field.state.meta.errors.length > 0 && (
-              <p className="text-red-500 text-xs mt-1">{field.state.meta.errors[0]}</p>
+              <p className="text-red-500 text-xs mt-1">
+                {field.state.meta.errors[0]}
+              </p>
             )}
           </div>
         )}
@@ -420,9 +431,9 @@ function CreateSubscriptionForm({
           取消
         </Button>
         <form.Subscribe
-          selector={(state) => ({ 
-            canSubmit: state.canSubmit, 
-            isSubmitting: state.isSubmitting 
+          selector={(state) => ({
+            canSubmit: state.canSubmit,
+            isSubmitting: state.isSubmitting,
           })}
         >
           {({ canSubmit, isSubmitting }) => (

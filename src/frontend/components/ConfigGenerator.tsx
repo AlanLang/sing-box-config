@@ -1,3 +1,4 @@
+import { useForm } from "@tanstack/react-form";
 import {
   Calendar,
   Check,
@@ -10,10 +11,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useForm } from "@tanstack/react-form";
 import { toast } from "sonner";
 import {
-  type CreateConfigRequest,
   type Filter as FilterType,
   type GeneratedConfig,
   type Subscription,
@@ -31,7 +30,6 @@ import {
   AlertDialogTitle,
 } from "./ui/alert-dialog";
 import { Button } from "./ui/button";
-import { Input } from "./ui/input";
 import {
   Dialog,
   DialogContent,
@@ -40,6 +38,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "./ui/dialog";
+import { Input } from "./ui/input";
 import {
   Select,
   SelectContent,
@@ -56,7 +55,9 @@ export function ConfigGenerator() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
-  const [editingConfig, setEditingConfig] = useState<GeneratedConfig | null>(null);
+  const [editingConfig, setEditingConfig] = useState<GeneratedConfig | null>(
+    null,
+  );
   const [configDialogOpen, setConfigDialogOpen] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [deleteDialogConfig, setDeleteDialogConfig] =
@@ -69,12 +70,13 @@ export function ConfigGenerator() {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [templatesRes, subscriptionsRes, filtersRes, configsRes] = await Promise.all([
-        api.getTemplates(),
-        api.getSubscriptions(),
-        api.getFilters(),
-        api.getConfigs(),
-      ]);
+      const [templatesRes, subscriptionsRes, filtersRes, configsRes] =
+        await Promise.all([
+          api.getTemplates(),
+          api.getSubscriptions(),
+          api.getFilters(),
+          api.getConfigs(),
+        ]);
       setTemplates(templatesRes.templates);
       setSubscriptions(subscriptionsRes.subscriptions);
       setFilters(filtersRes.filters);
@@ -173,9 +175,7 @@ export function ConfigGenerator() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold text-gray-900">配置生成</h2>
-        <Button onClick={openCreateDialog}>
-          + 新建配置
-        </Button>
+        <Button onClick={openCreateDialog}>+ 新建配置</Button>
       </div>
 
       {error && (
@@ -188,14 +188,11 @@ export function ConfigGenerator() {
       <Dialog open={configDialogOpen} onOpenChange={setConfigDialogOpen}>
         <DialogContent className="sm:max-w-[600px] max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>
-              {editingConfig ? "编辑配置" : "创建配置"}
-            </DialogTitle>
+            <DialogTitle>{editingConfig ? "编辑配置" : "创建配置"}</DialogTitle>
             <DialogDescription>
               {editingConfig
                 ? "修改配置的设置信息"
-                : "创建一个新的配置，选择模板、订阅和过滤器"
-              }
+                : "创建一个新的配置，选择模板、订阅和过滤器"}
             </DialogDescription>
           </DialogHeader>
 
@@ -308,7 +305,9 @@ export function ConfigGenerator() {
                               </span>
                             ))
                           ) : (
-                            <span className="text-sm font-medium text-gray-500">无过滤器</span>
+                            <span className="text-sm font-medium text-gray-500">
+                              无过滤器
+                            </span>
                           )}
                         </div>
                       </div>
@@ -516,10 +515,16 @@ function ConfigForm({
               onBlur={field.handleBlur}
               onChange={(e) => field.handleChange(e.target.value)}
               placeholder="例如: 我的配置"
-              className={field.state.meta.errors.length > 0 ? "border-red-500 focus-visible:ring-red-500" : ""}
+              className={
+                field.state.meta.errors.length > 0
+                  ? "border-red-500 focus-visible:ring-red-500"
+                  : ""
+              }
             />
             {field.state.meta.errors.length > 0 && (
-              <p className="text-red-500 text-xs mt-1">{field.state.meta.errors[0]}</p>
+              <p className="text-red-500 text-xs mt-1">
+                {field.state.meta.errors[0]}
+              </p>
             )}
           </div>
         )}
@@ -540,15 +545,21 @@ function ConfigForm({
             <label className="block text-sm font-medium text-gray-700 mb-1">
               选择模板 *
             </label>
-            <Select 
-              value={field.state.value || undefined} 
+            <Select
+              value={field.state.value || undefined}
               onValueChange={(value) => {
                 if (value) {
                   field.handleChange(value);
                 }
               }}
             >
-              <SelectTrigger className={field.state.meta.errors.length > 0 ? "border-red-500 focus:ring-red-500" : ""}>
+              <SelectTrigger
+                className={
+                  field.state.meta.errors.length > 0
+                    ? "border-red-500 focus:ring-red-500"
+                    : ""
+                }
+              >
                 <SelectValue placeholder="请选择模板" />
               </SelectTrigger>
               <SelectContent>
@@ -560,7 +571,9 @@ function ConfigForm({
               </SelectContent>
             </Select>
             {field.state.meta.errors.length > 0 && (
-              <p className="text-red-500 text-xs mt-1">{field.state.meta.errors[0]}</p>
+              <p className="text-red-500 text-xs mt-1">
+                {field.state.meta.errors[0]}
+              </p>
             )}
           </div>
         )}
@@ -581,9 +594,13 @@ function ConfigForm({
             <label className="block text-sm font-medium text-gray-700 mb-1">
               选择订阅 * (可多选)
             </label>
-            <div className={`space-y-2 max-h-40 overflow-y-auto border rounded-lg p-2 ${
-              field.state.meta.errors.length > 0 ? "border-red-500" : "border-gray-300"
-            }`}>
+            <div
+              className={`space-y-2 max-h-40 overflow-y-auto border rounded-lg p-2 ${
+                field.state.meta.errors.length > 0
+                  ? "border-red-500"
+                  : "border-gray-300"
+              }`}
+            >
               {subscriptions.length === 0 ? (
                 <div className="text-sm text-gray-500 p-2">暂无可用订阅</div>
               ) : (
@@ -598,7 +615,9 @@ function ConfigForm({
                       onChange={() => {
                         const currentValue = field.state.value;
                         const newValue = currentValue.includes(subscription.id)
-                          ? currentValue.filter((id: string) => id !== subscription.id)
+                          ? currentValue.filter(
+                              (id: string) => id !== subscription.id,
+                            )
                           : [...currentValue, subscription.id];
                         field.handleChange(newValue);
                       }}
@@ -612,7 +631,9 @@ function ConfigForm({
               )}
             </div>
             {field.state.meta.errors.length > 0 && (
-              <p className="text-red-500 text-xs mt-1">{field.state.meta.errors[0]}</p>
+              <p className="text-red-500 text-xs mt-1">
+                {field.state.meta.errors[0]}
+              </p>
             )}
           </div>
         )}
@@ -640,7 +661,9 @@ function ConfigForm({
                       onChange={() => {
                         const currentValue = field.state.value || [];
                         const newValue = currentValue.includes(filter.id)
-                          ? currentValue.filter((id: string) => id !== filter.id)
+                          ? currentValue.filter(
+                              (id: string) => id !== filter.id,
+                            )
                           : [...currentValue, filter.id];
                         field.handleChange(newValue);
                       }}
@@ -648,12 +671,16 @@ function ConfigForm({
                     />
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm text-gray-900">{filter.name}</span>
-                        <span className={`px-2 py-0.5 text-xs font-medium rounded-full ${
-                          filter.group_type === "select" 
-                            ? "bg-blue-100 text-blue-700" 
-                            : "bg-green-100 text-green-700"
-                        }`}>
+                        <span className="text-sm text-gray-900">
+                          {filter.name}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 text-xs font-medium rounded-full ${
+                            filter.group_type === "select"
+                              ? "bg-blue-100 text-blue-700"
+                              : "bg-green-100 text-green-700"
+                          }`}
+                        >
                           {filter.group_type.toUpperCase()}
                         </span>
                       </div>
@@ -679,9 +706,9 @@ function ConfigForm({
           取消
         </Button>
         <form.Subscribe
-          selector={(state) => ({ 
-            canSubmit: state.canSubmit, 
-            isSubmitting: state.isSubmitting 
+          selector={(state) => ({
+            canSubmit: state.canSubmit,
+            isSubmitting: state.isSubmitting,
           })}
         >
           {({ canSubmit, isSubmitting }) => (
@@ -691,12 +718,12 @@ function ConfigForm({
                   ? "更新中..."
                   : "创建中..."
                 : editingConfig
-                ? "更新配置"
-                : "创建配置"}
+                  ? "更新配置"
+                  : "创建配置"}
             </Button>
           )}
         </form.Subscribe>
       </DialogFooter>
-      </form>
+    </form>
   );
 }
