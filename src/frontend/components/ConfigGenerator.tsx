@@ -10,6 +10,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useForm } from "@tanstack/react-form";
+import { toast } from "sonner";
 import {
   type CreateConfigRequest,
   type Filter as FilterType,
@@ -439,25 +441,42 @@ function ConfigForm({
   onCancel,
   onError,
 }: ConfigFormProps) {
-  const [formData, setFormData] = useState<CreateConfigRequest>({
-    name: "",
-    template_id: "",
-    subscription_ids: [],
-    filter_ids: [],
+  const form = useForm({
+    defaultValues: {
+      name: editingConfig?.name || "",
+      template_id: editingConfig?.template_id || "",
+      subscription_ids: editingConfig?.subscription_ids || [],
+      filter_ids: editingConfig?.filter_ids || [],
+    },
+    onSubmit: async ({ value }) => {
+      try {
+        if (editingConfig) {
+          await api.updateConfig(editingConfig.id, value);
+          toast.success("配置更新成功");
+        } else {
+          await api.createConfig(value);
+          toast.success("配置创建成功");
+        }
+        onSuccess();
+      } catch (err) {
+        const errorMessage = editingConfig ? "更新配置失败" : "创建配置失败";
+        toast.error(errorMessage);
+        console.error(err);
+      }
+    },
   });
-  const [submitting, setSubmitting] = useState(false);
 
-  // 初始化表单数据
+  // 当 editingConfig 改变时重置表单
   useEffect(() => {
     if (editingConfig) {
-      setFormData({
+      form.reset({
         name: editingConfig.name,
         template_id: editingConfig.template_id,
         subscription_ids: editingConfig.subscription_ids,
         filter_ids: editingConfig.filter_ids || [],
       });
     } else {
-      setFormData({
+      form.reset({
         name: "",
         template_id: "",
         subscription_ids: [],
@@ -466,179 +485,218 @@ function ConfigForm({
     }
   }, [editingConfig]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (
-      !formData.name.trim() ||
-      !formData.template_id ||
-      formData.subscription_ids.length === 0
-    ) {
-      onError("请填写完整信息");
-      return;
-    }
-
-    try {
-      setSubmitting(true);
-      if (editingConfig) {
-        await api.updateConfig(editingConfig.id, formData);
-      } else {
-        await api.createConfig(formData);
-      }
-      onSuccess();
-    } catch (err) {
-      onError(editingConfig ? "更新配置失败" : "创建配置失败");
-      console.error(err);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const toggleSubscription = (subId: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      subscription_ids: prev.subscription_ids.includes(subId)
-        ? prev.subscription_ids.filter((id) => id !== subId)
-        : [...prev.subscription_ids, subId],
-    }));
-  };
-
-  const toggleFilter = (filterId: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      filter_ids: prev.filter_ids?.includes(filterId)
-        ? prev.filter_ids.filter((id) => id !== filterId)
-        : [...(prev.filter_ids || []), filterId],
-    }));
-  };
-
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            配置名称 *
-          </label>
-          <Input
-            type="text"
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            placeholder="例如: 我的配置"
-            required
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            选择模板 *
-          </label>
-          <Select 
-            value={formData.template_id} 
-            onValueChange={(value) => setFormData({ ...formData, template_id: value })}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="请选择模板" />
-            </SelectTrigger>
-            <SelectContent>
-              {templates.map((template) => (
-                <SelectItem key={template.id} value={template.id}>
-                  {template.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            选择订阅 * (可多选)
-          </label>
-          <div className="space-y-2 max-h-40 overflow-y-auto border border-gray-300 rounded-lg p-2">
-            {subscriptions.length === 0 ? (
-              <div className="text-sm text-gray-500 p-2">暂无可用订阅</div>
-            ) : (
-              subscriptions.map((subscription) => (
-                <label
-                  key={subscription.id}
-                  className="flex items-center space-x-2 p-2 hover:bg-gray-50 rounded cursor-pointer"
-                >
-                  <input
-                    type="checkbox"
-                    checked={formData.subscription_ids.includes(
-                      subscription.id,
-                    )}
-                    onChange={() => toggleSubscription(subscription.id)}
-                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                  />
-                  <span className="text-sm text-gray-900">
-                    {subscription.name}
-                  </span>
-                </label>
-              ))
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        form.handleSubmit();
+      }}
+      className="space-y-4"
+    >
+      <form.Field
+        name="name"
+        validators={{
+          onChange: ({ value }) => {
+            if (!value || !value.trim()) {
+              return "请输入配置名称";
+            }
+          },
+        }}
+      >
+        {(field) => (
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              配置名称 *
+            </label>
+            <Input
+              type="text"
+              name={field.name}
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(e) => field.handleChange(e.target.value)}
+              placeholder="例如: 我的配置"
+              className={field.state.meta.errors.length > 0 ? "border-red-500 focus-visible:ring-red-500" : ""}
+            />
+            {field.state.meta.errors.length > 0 && (
+              <p className="text-red-500 text-xs mt-1">{field.state.meta.errors[0]}</p>
             )}
           </div>
-        </div>
+        )}
+      </form.Field>
 
-        {/* 过滤器选择 */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            <Filter className="inline w-4 h-4 mr-1" />
-            节点过滤器（可选）
-          </label>
-          <div className="space-y-2 max-h-32 overflow-y-auto">
-            {filters.length === 0 ? (
-              <p className="text-sm text-gray-500">暂无可用过滤器</p>
-            ) : (
-              filters.map((filter) => (
-                <label
-                  key={filter.id}
-                  className="flex items-center space-x-2 p-2 hover:bg-gray-50 rounded cursor-pointer"
-                >
-                  <input
-                    type="checkbox"
-                    checked={formData.filter_ids?.includes(filter.id) || false}
-                    onChange={() => toggleFilter(filter.id)}
-                    className="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
-                  />
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm text-gray-900">{filter.name}</span>
-                      <span className={`px-2 py-0.5 text-xs font-medium rounded-full ${
-                        filter.group_type === "select" 
-                          ? "bg-blue-100 text-blue-700" 
-                          : "bg-green-100 text-green-700"
-                      }`}>
-                        {filter.group_type.toUpperCase()}
-                      </span>
-                    </div>
-                    <div className="text-xs text-gray-500">
-                      匹配: {filter.filter_pattern}
-                    </div>
-                  </div>
-                </label>
-              ))
+      <form.Field
+        name="template_id"
+        validators={{
+          onChange: ({ value }) => {
+            if (!value) {
+              return "请选择一个配置模板";
+            }
+          },
+        }}
+      >
+        {(field) => (
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              选择模板 *
+            </label>
+            <Select 
+              value={field.state.value || undefined} 
+              onValueChange={(value) => {
+                if (value) {
+                  field.handleChange(value);
+                }
+              }}
+            >
+              <SelectTrigger className={field.state.meta.errors.length > 0 ? "border-red-500 focus:ring-red-500" : ""}>
+                <SelectValue placeholder="请选择模板" />
+              </SelectTrigger>
+              <SelectContent>
+                {templates.map((template) => (
+                  <SelectItem key={template.id} value={template.id}>
+                    {template.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {field.state.meta.errors.length > 0 && (
+              <p className="text-red-500 text-xs mt-1">{field.state.meta.errors[0]}</p>
             )}
           </div>
-        </div>
+        )}
+      </form.Field>
+
+      <form.Field
+        name="subscription_ids"
+        validators={{
+          onChange: ({ value }) => {
+            if (!value || value.length === 0) {
+              return "请至少选择一个订阅源";
+            }
+          },
+        }}
+      >
+        {(field) => (
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              选择订阅 * (可多选)
+            </label>
+            <div className={`space-y-2 max-h-40 overflow-y-auto border rounded-lg p-2 ${
+              field.state.meta.errors.length > 0 ? "border-red-500" : "border-gray-300"
+            }`}>
+              {subscriptions.length === 0 ? (
+                <div className="text-sm text-gray-500 p-2">暂无可用订阅</div>
+              ) : (
+                subscriptions.map((subscription) => (
+                  <label
+                    key={subscription.id}
+                    className="flex items-center space-x-2 p-2 hover:bg-gray-50 rounded cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={field.state.value.includes(subscription.id)}
+                      onChange={() => {
+                        const currentValue = field.state.value;
+                        const newValue = currentValue.includes(subscription.id)
+                          ? currentValue.filter((id: string) => id !== subscription.id)
+                          : [...currentValue, subscription.id];
+                        field.handleChange(newValue);
+                      }}
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    />
+                    <span className="text-sm text-gray-900">
+                      {subscription.name}
+                    </span>
+                  </label>
+                ))
+              )}
+            </div>
+            {field.state.meta.errors.length > 0 && (
+              <p className="text-red-500 text-xs mt-1">{field.state.meta.errors[0]}</p>
+            )}
+          </div>
+        )}
+      </form.Field>
+
+      <form.Field name="filter_ids">
+        {(field) => (
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              <Filter className="inline w-4 h-4 mr-1" />
+              节点过滤器（可选）
+            </label>
+            <div className="space-y-2 max-h-32 overflow-y-auto">
+              {filters.length === 0 ? (
+                <p className="text-sm text-gray-500">暂无可用过滤器</p>
+              ) : (
+                filters.map((filter) => (
+                  <label
+                    key={filter.id}
+                    className="flex items-center space-x-2 p-2 hover:bg-gray-50 rounded cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={field.state.value?.includes(filter.id) || false}
+                      onChange={() => {
+                        const currentValue = field.state.value || [];
+                        const newValue = currentValue.includes(filter.id)
+                          ? currentValue.filter((id: string) => id !== filter.id)
+                          : [...currentValue, filter.id];
+                        field.handleChange(newValue);
+                      }}
+                      className="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
+                    />
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm text-gray-900">{filter.name}</span>
+                        <span className={`px-2 py-0.5 text-xs font-medium rounded-full ${
+                          filter.group_type === "select" 
+                            ? "bg-blue-100 text-blue-700" 
+                            : "bg-green-100 text-green-700"
+                        }`}>
+                          {filter.group_type.toUpperCase()}
+                        </span>
+                      </div>
+                      <div className="text-xs text-gray-500">
+                        匹配: {filter.filter_pattern}
+                      </div>
+                    </div>
+                  </label>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </form.Field>
 
       <DialogFooter>
         <Button
           type="button"
           variant="outline"
           onClick={onCancel}
-          disabled={submitting}
+          disabled={form.state.isSubmitting}
         >
           取消
         </Button>
-        <Button type="submit" disabled={submitting}>
-          {submitting
-            ? editingConfig
-              ? "更新中..."
-              : "创建中..."
-            : editingConfig
-            ? "更新配置"
-            : "创建配置"}
-        </Button>
+        <form.Subscribe
+          selector={(state) => ({ 
+            canSubmit: state.canSubmit, 
+            isSubmitting: state.isSubmitting 
+          })}
+        >
+          {({ canSubmit, isSubmitting }) => (
+            <Button type="submit" disabled={!canSubmit || isSubmitting}>
+              {isSubmitting
+                ? editingConfig
+                  ? "更新中..."
+                  : "创建中..."
+                : editingConfig
+                ? "更新配置"
+                : "创建配置"}
+            </Button>
+          )}
+        </form.Subscribe>
       </DialogFooter>
-    </form>
+      </form>
   );
 }
