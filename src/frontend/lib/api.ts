@@ -119,6 +119,12 @@ class ApiService {
     });
   }
 
+  async deleteSubscription(id: string): Promise<void> {
+    return this.request(`/subscriptions/${id}`, {
+      method: "DELETE",
+    });
+  }
+
   // Config APIs
   async getConfigs(): Promise<{ configs: GeneratedConfig[] }> {
     return this.request("/configs");

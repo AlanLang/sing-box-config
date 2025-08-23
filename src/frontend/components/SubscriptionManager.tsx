@@ -5,6 +5,16 @@ import {
   type Subscription,
   api,
 } from "../lib/api";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "./ui/alert-dialog";
 
 export function SubscriptionManager() {
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
@@ -12,6 +22,8 @@ export function SubscriptionManager() {
   const [error, setError] = useState<string | null>(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [refreshingId, setRefreshingId] = useState<string | null>(null);
+  const [deleteDialogSubscription, setDeleteDialogSubscription] =
+    useState<Subscription | null>(null);
 
   useEffect(() => {
     loadSubscriptions();
@@ -41,6 +53,28 @@ export function SubscriptionManager() {
     } finally {
       setRefreshingId(null);
     }
+  };
+
+  const handleDeleteSubscription = (subscription: Subscription) => {
+    setDeleteDialogSubscription(subscription);
+  };
+
+  const confirmDeleteSubscription = async () => {
+    if (!deleteDialogSubscription) return;
+
+    try {
+      await api.deleteSubscription(deleteDialogSubscription.id);
+      await loadSubscriptions();
+    } catch (err) {
+      setError("删除订阅失败");
+      console.error(err);
+    } finally {
+      setDeleteDialogSubscription(null);
+    }
+  };
+
+  const cancelDeleteSubscription = () => {
+    setDeleteDialogSubscription(null);
   };
 
   if (loading) {
@@ -190,6 +224,7 @@ export function SubscriptionManager() {
 
                     <button
                       type="button"
+                      onClick={() => handleDeleteSubscription(subscription)}
                       className="p-2.5 bg-red-50 text-red-500 rounded-xl hover:bg-red-100 transition-all duration-200 flex items-center justify-center shadow-sm hover:shadow-md border border-red-100"
                       title="删除订阅"
                     >
@@ -202,6 +237,30 @@ export function SubscriptionManager() {
           ))
         )}
       </div>
+
+      {/* 删除确认对话框 */}
+      <AlertDialog
+        open={!!deleteDialogSubscription}
+        onOpenChange={() => setDeleteDialogSubscription(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>删除订阅</AlertDialogTitle>
+            <AlertDialogDescription>
+              确定要删除订阅 "{deleteDialogSubscription?.name}"
+              吗？此操作不可撤销，相关缓存数据也将被删除。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={cancelDeleteSubscription}>
+              取消
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDeleteSubscription}>
+              删除
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

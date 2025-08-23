@@ -26,7 +26,7 @@ pub fn create_api_routes() -> Router<AppState> {
         .route("/templates/{id}", get(get_template).put(update_template).delete(delete_template))
         // Subscription routes
         .route("/subscriptions", get(get_subscriptions).post(create_subscription))
-        .route("/subscriptions/{id}", get(get_subscription))
+        .route("/subscriptions/{id}", get(get_subscription).delete(delete_subscription))
         .route("/subscriptions/{id}/refresh", post(refresh_subscription))
         // Config routes
         .route("/configs", get(get_configs).post(create_config))
@@ -205,6 +205,44 @@ async fn refresh_subscription(
     match state.subscription_service.refresh_subscription_cache(subscription, &state.storage).await {
         Ok(cache) => Ok(Json(cache)),
         Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+    }
+}
+
+async fn delete_subscription(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+    // 获取订阅索引
+    let mut subscriptions_index = match state.storage.get_subscriptions().await {
+        Ok(index) => index,
+        Err(_) => return Err(StatusCode::INTERNAL_SERVER_ERROR),
+    };
+    
+    // 查找要删除的订阅
+    let subscription_pos = subscriptions_index
+        .subscriptions
+        .iter()
+        .position(|s| s.id == id);
+    
+    if let Some(pos) = subscription_pos {
+        // 删除缓存文件
+        let cache_file_path = format!("./data/subscriptions/cache/sub-{}.json", id);
+        if let Err(_) = tokio::fs::remove_file(&cache_file_path).await {
+            // 如果缓存文件不存在，继续删除索引记录
+            log::warn!("Subscription cache file {} not found, continuing with index removal", cache_file_path);
+        }
+        
+        // 从索引中移除订阅
+        subscriptions_index.subscriptions.remove(pos);
+        
+        // 保存更新后的索引
+        if let Err(_) = state.storage.save_subscriptions(&subscriptions_index).await {
+            return Err(StatusCode::INTERNAL_SERVER_ERROR);
+        }
+        
+        Ok(Json(serde_json::json!({"message": "Subscription deleted successfully"})))
+    } else {
+        Err(StatusCode::NOT_FOUND)
     }
 }
 
