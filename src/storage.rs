@@ -22,6 +22,7 @@ impl Storage {
       format!("{}/configs", self.data_dir),
       format!("{}/configs/generated", self.data_dir),
       format!("{}/downloads", self.data_dir),
+      format!("{}/filters", self.data_dir),
     ];
 
     for path in &paths {
@@ -32,6 +33,7 @@ impl Storage {
     self.ensure_templates_index().await?;
     self.ensure_subscriptions_index().await?;
     self.ensure_configs_index().await?;
+    self.ensure_filters_index().await?;
 
     Ok(())
   }
@@ -230,6 +232,7 @@ impl Storage {
       name: req.name,
       template_id: req.template_id,
       subscription_ids: req.subscription_ids,
+      filter_ids: req.filter_ids,
       download_token: download_token.clone(),
       created_at: Utc::now(),
     };
@@ -256,6 +259,73 @@ impl Storage {
     let path = format!("{}/configs/generated/{}.json", self.data_dir, token);
     let content = serde_json::to_string_pretty(config)?;
     fs::write(&path, content).await?;
+    Ok(())
+  }
+
+  // Filter operations
+  pub async fn ensure_filters_index(&self) -> Result<()> {
+    let path = format!("{}/filters/filters.json", self.data_dir);
+    if !Path::new(&path).exists() {
+      let index = FiltersIndex { filters: vec![] };
+      let content = serde_json::to_string_pretty(&index)?;
+      fs::write(&path, content).await?;
+    }
+    Ok(())
+  }
+
+  pub async fn get_filters(&self) -> Result<FiltersIndex> {
+    let path = format!("{}/filters/filters.json", self.data_dir);
+    let content = fs::read_to_string(&path)
+      .await
+      .context("Failed to read filters index")?;
+    let index: FiltersIndex = serde_json::from_str(&content)?;
+    Ok(index)
+  }
+
+  pub async fn save_filters(&self, filters: &FiltersIndex) -> Result<()> {
+    let path = format!("{}/filters/filters.json", self.data_dir);
+    let content = serde_json::to_string_pretty(filters)?;
+    fs::write(&path, content).await?;
+    Ok(())
+  }
+
+  pub async fn create_filter(&self, req: CreateFilterRequest) -> Result<String> {
+    let id = Uuid::new_v4().to_string();
+    let filter = Filter {
+      id: id.clone(),
+      name: req.name,
+      filter_pattern: req.filter_pattern,
+      group_type: req.group_type,
+      created_at: Utc::now(),
+    };
+
+    let mut index = self.get_filters().await?;
+    index.filters.push(filter);
+    self.save_filters(&index).await?;
+
+    Ok(id)
+  }
+
+  pub async fn update_filter(&self, id: &str, req: CreateFilterRequest) -> Result<()> {
+    let mut index = self.get_filters().await?;
+    
+    if let Some(filter) = index.filters.iter_mut().find(|f| f.id == id) {
+      filter.name = req.name;
+      filter.filter_pattern = req.filter_pattern;
+      filter.group_type = req.group_type;
+      // 保持原有的 created_at 时间
+      
+      self.save_filters(&index).await?;
+      Ok(())
+    } else {
+      Err(anyhow::anyhow!("Filter not found"))
+    }
+  }
+
+  pub async fn delete_filter(&self, id: &str) -> Result<()> {
+    let mut index = self.get_filters().await?;
+    index.filters.retain(|f| f.id != id);
+    self.save_filters(&index).await?;
     Ok(())
   }
 }

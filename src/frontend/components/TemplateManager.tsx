@@ -17,6 +17,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "./ui/alert-dialog";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
 
 type ViewMode = "list" | "edit" | "create";
 
@@ -181,12 +183,9 @@ export function TemplateManager() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold text-gray-900">配置模板</h2>
-        <button
-          onClick={handleCreateTemplate}
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
-        >
+        <Button onClick={handleCreateTemplate}>
           + 新建模板
-        </button>
+        </Button>
       </div>
 
       {error && (
@@ -265,18 +264,18 @@ export function TemplateManager() {
                 </div>
 
                 <div className="flex space-x-3">
-                  <button
+                  <Button
                     onClick={handleEditTemplate}
-                    className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors"
+                    variant="secondary"
                   >
                     编辑模板
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     onClick={handleDeleteTemplate}
-                    className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
+                    variant="destructive"
                   >
                     删除模板
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -365,12 +364,12 @@ function CreateTemplateForm({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold text-gray-900">新建模板</h2>
-        <button
+        <Button
+          variant="ghost"
           onClick={onCancel}
-          className="text-gray-600 hover:text-gray-900 px-4 py-2"
         >
           ← 返回列表
-        </button>
+        </Button>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -379,13 +378,12 @@ function CreateTemplateForm({
             <label className="block text-sm font-medium text-gray-700 mb-1">
               模板名称 *
             </label>
-            <input
+            <Input
               type="text"
               value={formData.name}
               onChange={(e) =>
                 setFormData({ ...formData, name: e.target.value })
               }
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               placeholder="例如: 基础模板"
               required
             />
@@ -395,13 +393,12 @@ function CreateTemplateForm({
             <label className="block text-sm font-medium text-gray-700 mb-1">
               模板描述 *
             </label>
-            <input
+            <Input
               type="text"
               value={formData.description}
               onChange={(e) =>
                 setFormData({ ...formData, description: e.target.value })
               }
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               placeholder="简短描述模板用途"
               required
             />
@@ -420,24 +417,21 @@ function CreateTemplateForm({
         </div>
 
         <div className="flex space-x-4">
-          <button
+          <Button
             type="submit"
             disabled={submitting}
-            className={`flex-1 py-3 px-4 rounded-lg font-medium transition-colors ${
-              submitting
-                ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                : "bg-blue-600 text-white hover:bg-blue-700"
-            }`}
+            className="flex-1"
           >
             {submitting ? "创建中..." : "创建模板"}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="outline"
             onClick={onCancel}
-            className="flex-1 py-3 px-4 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+            className="flex-1"
           >
             取消
-          </button>
+          </Button>
         </div>
       </form>
     </div>
@@ -504,12 +498,12 @@ function EditTemplateForm({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold text-gray-900">编辑模板</h2>
-        <button
+        <Button
+          variant="ghost"
           onClick={onCancel}
-          className="text-gray-600 hover:text-gray-900 px-4 py-2"
         >
           ← 返回详情
-        </button>
+        </Button>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -518,13 +512,12 @@ function EditTemplateForm({
             <label className="block text-sm font-medium text-gray-700 mb-1">
               模板名称 *
             </label>
-            <input
+            <Input
               type="text"
               value={formData.name}
               onChange={(e) =>
                 setFormData({ ...formData, name: e.target.value })
               }
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               placeholder="例如: 基础模板"
               required
             />
@@ -534,13 +527,12 @@ function EditTemplateForm({
             <label className="block text-sm font-medium text-gray-700 mb-1">
               模板描述 *
             </label>
-            <input
+            <Input
               type="text"
               value={formData.description}
               onChange={(e) =>
                 setFormData({ ...formData, description: e.target.value })
               }
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               placeholder="简短描述模板用途"
               required
             />
@@ -559,24 +551,22 @@ function EditTemplateForm({
         </div>
 
         <div className="flex space-x-4">
-          <button
+          <Button
             type="submit"
             disabled={submitting}
-            className={`flex-1 py-3 px-4 rounded-lg font-medium transition-colors ${
-              submitting
-                ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                : "bg-green-600 text-white hover:bg-green-700"
-            }`}
+            variant="secondary"
+            className="flex-1"
           >
             {submitting ? "保存中..." : "保存更改"}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="outline"
             onClick={onCancel}
-            className="flex-1 py-3 px-4 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+            className="flex-1"
           >
             取消
-          </button>
+          </Button>
         </div>
       </form>
     </div>

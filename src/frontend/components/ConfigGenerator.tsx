@@ -4,12 +4,14 @@ import {
   Copy,
   Download,
   FileText,
+  Filter,
   Rss,
   Trash2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   type CreateConfigRequest,
+  type Filter as FilterType,
   type GeneratedConfig,
   type Subscription,
   type Template,
@@ -25,10 +27,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "./ui/alert-dialog";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
 
 export function ConfigGenerator() {
   const [templates, setTemplates] = useState<Template[]>([]);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
+  const [filters, setFilters] = useState<FilterType[]>([]);
   const [configs, setConfigs] = useState<GeneratedConfig[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,13 +49,15 @@ export function ConfigGenerator() {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [templatesRes, subscriptionsRes, configsRes] = await Promise.all([
+      const [templatesRes, subscriptionsRes, filtersRes, configsRes] = await Promise.all([
         api.getTemplates(),
         api.getSubscriptions(),
+        api.getFilters(),
         api.getConfigs(),
       ]);
       setTemplates(templatesRes.templates);
       setSubscriptions(subscriptionsRes.subscriptions);
+      setFilters(filtersRes.filters);
       setConfigs(configsRes.configs);
     } catch (err) {
       setError("加载数据失败");
@@ -131,12 +138,9 @@ export function ConfigGenerator() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold text-gray-900">配置生成</h2>
-        <button
-          onClick={() => setShowCreateForm(true)}
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
-        >
+        <Button onClick={() => setShowCreateForm(true)}>
           + 新建配置
-        </button>
+        </Button>
       </div>
 
       {error && (
@@ -150,6 +154,7 @@ export function ConfigGenerator() {
         <CreateConfigForm
           templates={templates}
           subscriptions={subscriptions}
+          filters={filters}
           onSuccess={() => {
             setShowCreateForm(false);
             loadData();
@@ -322,6 +327,7 @@ export function ConfigGenerator() {
 interface CreateConfigFormProps {
   templates: Template[];
   subscriptions: Subscription[];
+  filters: FilterType[];
   onSuccess: () => void;
   onCancel: () => void;
   onError: (error: string) => void;
@@ -330,6 +336,7 @@ interface CreateConfigFormProps {
 function CreateConfigForm({
   templates,
   subscriptions,
+  filters,
   onSuccess,
   onCancel,
   onError,
@@ -338,6 +345,7 @@ function CreateConfigForm({
     name: "",
     template_id: "",
     subscription_ids: [],
+    filter_ids: [],
   });
   const [submitting, setSubmitting] = useState(false);
 
@@ -371,6 +379,15 @@ function CreateConfigForm({
       subscription_ids: prev.subscription_ids.includes(subId)
         ? prev.subscription_ids.filter((id) => id !== subId)
         : [...prev.subscription_ids, subId],
+    }));
+  };
+
+  const toggleFilter = (filterId: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      filter_ids: prev.filter_ids?.includes(filterId)
+        ? prev.filter_ids.filter((id) => id !== filterId)
+        : [...(prev.filter_ids || []), filterId],
     }));
   };
 
@@ -438,6 +455,48 @@ function CreateConfigForm({
                   <span className="text-sm text-gray-900">
                     {subscription.name}
                   </span>
+                </label>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* 过滤器选择 */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            <Filter className="inline w-4 h-4 mr-1" />
+            节点过滤器（可选）
+          </label>
+          <div className="space-y-2 max-h-32 overflow-y-auto">
+            {filters.length === 0 ? (
+              <p className="text-sm text-gray-500">暂无可用过滤器</p>
+            ) : (
+              filters.map((filter) => (
+                <label
+                  key={filter.id}
+                  className="flex items-center space-x-2 p-2 hover:bg-gray-50 rounded cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    checked={formData.filter_ids?.includes(filter.id) || false}
+                    onChange={() => toggleFilter(filter.id)}
+                    className="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
+                  />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-gray-900">{filter.name}</span>
+                      <span className={`px-2 py-0.5 text-xs font-medium rounded-full ${
+                        filter.group_type === "select" 
+                          ? "bg-blue-100 text-blue-700" 
+                          : "bg-green-100 text-green-700"
+                      }`}>
+                        {filter.group_type.toUpperCase()}
+                      </span>
+                    </div>
+                    <div className="text-xs text-gray-500">
+                      匹配: {filter.filter_pattern}
+                    </div>
+                  </div>
                 </label>
               ))
             )}

@@ -43,6 +43,9 @@ pub fn create_api_routes() -> Router<AppState> {
     // Config routes
     .route("/configs", get(get_configs).post(create_config))
     .route("/configs/{id}", get(get_config).delete(delete_config))
+    // Filter routes
+    .route("/filters", get(get_filters).post(create_filter))
+    .route("/filters/{id}", put(update_filter).delete(delete_filter))
 }
 
 async fn status() -> &'static str {
@@ -409,12 +412,52 @@ pub async fn download_config(
   };
 
   // 直接生成配置
+  let filter_ids = config.filter_ids.as_deref().unwrap_or(&[]);
   match state
     .config_generator
-    .generate_config(&config.template_id, &config.subscription_ids)
+    .generate_config_with_filters(&config.template_id, &config.subscription_ids, filter_ids)
     .await
   {
     Ok(generated_config) => Ok(Json(generated_config)),
+    Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+  }
+}
+
+// Filter handlers
+async fn get_filters(State(state): State<AppState>) -> Result<Json<FiltersIndex>, StatusCode> {
+  match state.storage.get_filters().await {
+    Ok(filters) => Ok(Json(filters)),
+    Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+  }
+}
+
+async fn create_filter(
+  State(state): State<AppState>,
+  Json(req): Json<CreateFilterRequest>,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+  match state.storage.create_filter(req).await {
+    Ok(id) => Ok(Json(serde_json::json!({"id": id}))),
+    Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+  }
+}
+
+async fn update_filter(
+  State(state): State<AppState>,
+  Path(id): Path<String>,
+  Json(req): Json<CreateFilterRequest>,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+  match state.storage.update_filter(&id, req).await {
+    Ok(_) => Ok(Json(serde_json::json!({"message": "Filter updated successfully"}))),
+    Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+  }
+}
+
+async fn delete_filter(
+  State(state): State<AppState>,
+  Path(id): Path<String>,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+  match state.storage.delete_filter(&id).await {
+    Ok(_) => Ok(Json(serde_json::json!({"message": "Filter deleted successfully"}))),
     Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
   }
 }

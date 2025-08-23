@@ -26,6 +26,7 @@ export interface GeneratedConfig {
   name: string;
   template_id: string;
   subscription_ids: string[];
+  filter_ids?: string[];
   download_token: string;
   created_at: string;
 }
@@ -45,6 +46,21 @@ export interface CreateConfigRequest {
   name: string;
   template_id: string;
   subscription_ids: string[];
+  filter_ids?: string[];
+}
+
+export interface Filter {
+  id: string;
+  name: string;
+  filter_pattern: string;
+  group_type: "select" | "urltest";
+  created_at: string;
+}
+
+export interface CreateFilterRequest {
+  name: string;
+  filter_pattern: string;
+  group_type: "select" | "urltest";
 }
 
 // API Service
@@ -150,6 +166,31 @@ class ApiService {
 
   async deleteConfig(id: string): Promise<void> {
     return this.request(`/configs/${id}`, {
+      method: "DELETE",
+    });
+  }
+
+  // Filter APIs
+  async getFilters(): Promise<{ filters: Filter[] }> {
+    return this.request("/filters");
+  }
+
+  async createFilter(data: CreateFilterRequest): Promise<{ id: string }> {
+    return this.request("/filters", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateFilter(id: string, data: CreateFilterRequest): Promise<void> {
+    return this.request(`/filters/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteFilter(id: string): Promise<void> {
+    return this.request(`/filters/${id}`, {
       method: "DELETE",
     });
   }

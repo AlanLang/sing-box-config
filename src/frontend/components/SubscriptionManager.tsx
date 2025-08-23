@@ -15,6 +15,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "./ui/alert-dialog";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
 
 export function SubscriptionManager() {
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
@@ -89,12 +91,9 @@ export function SubscriptionManager() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold text-gray-900">机场订阅</h2>
-        <button
-          onClick={() => setShowCreateForm(true)}
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
-        >
+        <Button onClick={() => setShowCreateForm(true)}>
           + 添加订阅
-        </button>
+        </Button>
       </div>
 
       {error && (
@@ -200,14 +199,12 @@ export function SubscriptionManager() {
 
                   {/* 操作按钮 */}
                   <div className="flex items-center space-x-2">
-                    <button
+                    <Button
+                      variant="secondary"
+                      size="icon"
                       onClick={() => refreshSubscription(subscription.id)}
                       disabled={refreshingId === subscription.id}
-                      className={`p-2.5 rounded-xl transition-all duration-200 flex items-center justify-center shadow-sm ${
-                        refreshingId === subscription.id
-                          ? "bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200"
-                          : "bg-green-500 text-white hover:bg-green-600 hover:shadow-md"
-                      }`}
+                      className="bg-green-500 text-white hover:bg-green-600"
                       title={
                         refreshingId === subscription.id
                           ? "刷新中..."
@@ -220,16 +217,17 @@ export function SubscriptionManager() {
                           refreshingId === subscription.id ? "animate-spin" : ""
                         }
                       />
-                    </button>
+                    </Button>
 
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="icon"
                       onClick={() => handleDeleteSubscription(subscription)}
-                      className="p-2.5 bg-red-50 text-red-500 rounded-xl hover:bg-red-100 transition-all duration-200 flex items-center justify-center shadow-sm hover:shadow-md border border-red-100"
+                      className="bg-red-50 text-red-500 hover:bg-red-100"
                       title="删除订阅"
                     >
                       <Trash2 size={16} />
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -312,11 +310,10 @@ function CreateSubscriptionForm({
           <label className="block text-sm font-medium text-gray-700 mb-1">
             订阅名称 *
           </label>
-          <input
+          <Input
             type="text"
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             placeholder="例如: 机场A"
             required
           />
@@ -326,35 +323,31 @@ function CreateSubscriptionForm({
           <label className="block text-sm font-medium text-gray-700 mb-1">
             订阅链接 *
           </label>
-          <input
+          <Input
             type="url"
             value={formData.url}
             onChange={(e) => setFormData({ ...formData, url: e.target.value })}
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             placeholder="https://example.com/subscribe?token=..."
             required
           />
         </div>
 
         <div className="flex space-x-3">
-          <button
+          <Button
             type="submit"
             disabled={submitting}
-            className={`flex-1 py-2 px-4 rounded-lg font-medium transition-colors ${
-              submitting
-                ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                : "bg-blue-600 text-white hover:bg-blue-700"
-            }`}
+            className="flex-1"
           >
             {submitting ? "创建中..." : "创建订阅"}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="outline"
             onClick={onCancel}
-            className="flex-1 py-2 px-4 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+            className="flex-1"
           >
             取消
-          </button>
+          </Button>
         </div>
       </form>
     </div>

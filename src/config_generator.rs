@@ -17,11 +17,31 @@ impl ConfigGenerator {
     template_id: &str,
     subscription_ids: &[String],
   ) -> Result<Value> {
+    self.generate_config_with_filters(template_id, subscription_ids, &[]).await
+  }
+
+  pub async fn generate_config_with_filters(
+    &self,
+    template_id: &str,
+    subscription_ids: &[String],
+    filter_ids: &[String],
+  ) -> Result<Value> {
     // 1. 获取模板配置
     let template_config = self.storage.get_template_config(template_id).await?;
     let mut final_config = template_config.config.clone();
 
-    // 2. 获取所有订阅的缓存数据
+    // 2. 获取过滤器配置
+    let mut filters = Vec::new();
+    if !filter_ids.is_empty() {
+      let filters_index = self.storage.get_filters().await?;
+      for filter_id in filter_ids {
+        if let Some(filter) = filters_index.filters.iter().find(|f| &f.id == filter_id) {
+          filters.push(filter.clone());
+        }
+      }
+    }
+
+    // 3. 获取所有订阅的缓存数据
     let mut all_nodes = Vec::new();
     let mut subscription_groups = Vec::new();
 
@@ -42,8 +62,8 @@ impl ConfigGenerator {
       ));
     }
 
-    // 3. 合并配置
-    self.merge_nodes_into_config(&mut final_config, &subscription_groups)?;
+    // 4. 合并配置
+    self.merge_nodes_into_config(&mut final_config, &subscription_groups, &filters)?;
 
     Ok(final_config)
   }
@@ -52,6 +72,7 @@ impl ConfigGenerator {
     &self,
     config: &mut Value,
     subscription_groups: &[(String, Vec<ProxyNode>)],
+    filters: &[Filter],
   ) -> Result<()> {
     let outbounds = config
       .get_mut("outbounds")
@@ -106,7 +127,55 @@ impl ConfigGenerator {
       }
     }
 
-    // 6. 添加新的组名到主 Select 的 outbounds 列表（不清除原有内容）
+    // 6. 为每个过滤器创建 selector/urltest 组
+    let mut filter_group_names = Vec::new();
+    for filter in filters {
+      // 收集所有订阅中匹配过滤器的节点
+      let mut filtered_nodes = Vec::new();
+      
+      for (_, nodes) in subscription_groups {
+        for node in nodes {
+          if self.node_matches_filter(node, filter) {
+            filtered_nodes.push(node.clone());
+          }
+        }
+      }
+      
+      if !filtered_nodes.is_empty() {
+        // 创建过滤器组的 outbound 列表（节点标签）
+        let filter_outbounds: Vec<Value> = filtered_nodes
+          .iter()
+          .map(|node| Value::String(node.name.clone()))
+          .collect();
+        
+        // 根据过滤器类型创建不同的组
+        let filter_group = match filter.group_type {
+          FilterGroupType::Select => {
+            serde_json::json!({
+              "type": "selector",
+              "tag": &filter.name,
+              "outbounds": filter_outbounds,
+              "interrupt_exist_connections": true
+            })
+          },
+          FilterGroupType::UrlTest => {
+            serde_json::json!({
+              "type": "urltest",
+              "tag": &filter.name,
+              "outbounds": filter_outbounds,
+              "url": "https://www.google.com/generate_204",
+              "interval": "5m",
+              "tolerance": 50
+            })
+          }
+        };
+        
+        outbounds.push(filter_group);
+        filter_group_names.push(filter.name.clone());
+      }
+    }
+
+    // 7. 添加新的组名到主 Select 的 outbounds 列表（不清除原有内容）
     if let Some(select_outbound) = outbounds.get_mut(select_index) {
       if let Some(select_outbounds) = select_outbound
         .get_mut("outbounds")
@@ -116,10 +185,25 @@ impl ConfigGenerator {
         for group_name in group_names {
           select_outbounds.push(Value::String(group_name));
         }
+        // 同时添加过滤器组名
+        for filter_group_name in filter_group_names {
+          select_outbounds.push(Value::String(filter_group_name));
+        }
       }
     }
 
     Ok(())
+  }
+
+  // 检查节点是否匹配过滤器
+  fn node_matches_filter(&self, node: &ProxyNode, filter: &Filter) -> bool {
+    let keywords: Vec<&str> = filter.filter_pattern.split('|').collect();
+    let node_name_lower = node.name.to_lowercase();
+    
+    // 检查节点名称是否包含任意一个关键字（不区分大小写）
+    keywords.iter().any(|keyword| {
+      node_name_lower.contains(&keyword.to_lowercase())
+    })
   }
 
   pub async fn generate_and_save_config(&self, config_id: &str) -> Result<String> {

@@ -38,6 +38,16 @@ export const Route = createRootRoute({
                     机场订阅
                   </Link>
                   <Link
+                    to="/filters"
+                    className="text-gray-600 hover:text-gray-900 whitespace-nowrap h-16 px-3 font-medium text-sm transition-colors flex items-center rounded-md hover:bg-gray-100"
+                    activeProps={{
+                      className:
+                        "text-blue-600 bg-blue-50 whitespace-nowrap h-16 px-3 font-medium text-sm flex items-center rounded-md",
+                    }}
+                  >
+                    过滤器
+                  </Link>
+                  <Link
                     to="/configs"
                     className="text-gray-600 hover:text-gray-900 whitespace-nowrap h-16 px-3 font-medium text-sm transition-colors flex items-center rounded-md hover:bg-gray-100"
                     activeProps={{

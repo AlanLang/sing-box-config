@@ -60,6 +60,7 @@ pub struct GeneratedConfig {
   pub name: String,
   pub template_id: String,
   pub subscription_ids: Vec<String>,
+  pub filter_ids: Option<Vec<String>>,
   pub download_token: String,
   pub created_at: DateTime<Utc>,
 }
@@ -87,4 +88,34 @@ pub struct CreateConfigRequest {
   pub name: String,
   pub template_id: String,
   pub subscription_ids: Vec<String>,
+  pub filter_ids: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Filter {
+  pub id: String,
+  pub name: String,
+  pub filter_pattern: String, // 过滤字段，用|分割，如 "日本|JP|jp"
+  pub group_type: FilterGroupType, // select 或 urltest
+  pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum FilterGroupType {
+  #[serde(rename = "select")]
+  Select,
+  #[serde(rename = "urltest")]
+  UrlTest,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FiltersIndex {
+  pub filters: Vec<Filter>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CreateFilterRequest {
+  pub name: String,
+  pub filter_pattern: String,
+  pub group_type: FilterGroupType,
 }
