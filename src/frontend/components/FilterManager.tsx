@@ -1,5 +1,6 @@
 import { Edit, Filter, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useForm } from "@tanstack/react-form";
 import { toast } from "sonner";
 import {
   type CreateFilterRequest,
@@ -41,7 +42,6 @@ export function FilterManager() {
   const [filterDialogOpen, setFilterDialogOpen] = useState(false);
   const [editingFilter, setEditingFilter] = useState<FilterType | null>(null);
   const [deleteDialogFilter, setDeleteDialogFilter] = useState<FilterType | null>(null);
-  const [groupType, setGroupType] = useState<"select" | "urltest">("select");
 
   useEffect(() => {
     loadFilters();
@@ -60,52 +60,24 @@ export function FilterManager() {
     }
   };
 
-  const handleSubmitFilter = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    
-    const data: CreateFilterRequest = {
-      name: formData.get("name") as string,
-      filter_pattern: formData.get("filter_pattern") as string,
-      group_type: groupType,
-    };
-
-    try {
-      if (editingFilter) {
-        // 编辑模式
-        await api.updateFilter(editingFilter.id, data);
-        toast.success("过滤器更新成功");
-      } else {
-        // 创建模式
-        await api.createFilter(data);
-        toast.success("过滤器创建成功");
-      }
-      
-      await loadFilters();
-      setFilterDialogOpen(false);
-      setEditingFilter(null);
-    } catch (err) {
-      toast.error(editingFilter ? "更新过滤器失败" : "创建过滤器失败");
-      console.error(err);
-    }
-  };
-
   const openCreateDialog = () => {
     setEditingFilter(null);
-    setGroupType("select");
     setFilterDialogOpen(true);
   };
 
   const openEditDialog = (filter: FilterType) => {
     setEditingFilter(filter);
-    setGroupType(filter.group_type);
     setFilterDialogOpen(true);
   };
 
   const closeDialog = () => {
     setFilterDialogOpen(false);
     setEditingFilter(null);
-    setGroupType("select");
+  };
+
+  const handleSuccess = async () => {
+    await loadFilters();
+    closeDialog();
   };
 
   const handleDeleteFilter = async () => {
@@ -253,66 +225,11 @@ export function FilterManager() {
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmitFilter} className="space-y-4" key={editingFilter?.id || "create"}>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  过滤器名称
-                </label>
-                <Input
-                  type="text"
-                  name="name"
-                  required
-                  defaultValue={editingFilter?.name || ""}
-                  placeholder="例如：日本节点"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  组类型
-                </label>
-                <Select value={groupType} onValueChange={(value) => setGroupType(value as "select" | "urltest")}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="select">Select</SelectItem>
-                    <SelectItem value="urltest">URL Test</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                过滤字段
-              </label>
-              <Input
-                type="text"
-                name="filter_pattern"
-                required
-                defaultValue={editingFilter?.filter_pattern || ""}
-                placeholder="例如：日本|JP|jp (使用|分割多个关键字)"
-              />
-              <p className="text-sm text-gray-500 mt-1">
-                使用"|"分割多个关键字，系统会匹配包含任意一个关键字的节点名称
-              </p>
-            </div>
-
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={closeDialog}
-              >
-                取消
-              </Button>
-              <Button type="submit">
-                {editingFilter ? "更新过滤器" : "创建过滤器"}
-              </Button>
-            </DialogFooter>
-          </form>
+          <FilterForm
+            editingFilter={editingFilter}
+            onSuccess={handleSuccess}
+            onCancel={closeDialog}
+          />
         </DialogContent>
       </Dialog>
 
@@ -342,5 +259,196 @@ export function FilterManager() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+// FilterForm组件props接口
+interface FilterFormProps {
+  editingFilter?: FilterType | null;
+  onSuccess: () => void;
+  onCancel: () => void;
+}
+
+function FilterForm({ editingFilter, onSuccess, onCancel }: FilterFormProps) {
+  const form = useForm({
+    defaultValues: {
+      name: editingFilter?.name || "",
+      filter_pattern: editingFilter?.filter_pattern || "",
+      group_type: editingFilter?.group_type || "select" as "select" | "urltest",
+    },
+    onSubmit: async ({ value }) => {
+      try {
+        if (editingFilter) {
+          await api.updateFilter(editingFilter.id, value);
+          toast.success("过滤器更新成功");
+        } else {
+          await api.createFilter(value);
+          toast.success("过滤器创建成功");
+        }
+        onSuccess();
+      } catch (err) {
+        const errorMessage = editingFilter ? "更新过滤器失败" : "创建过滤器失败";
+        toast.error(errorMessage);
+        console.error(err);
+      }
+    },
+  });
+
+  // 当 editingFilter 改变时重置表单
+  useEffect(() => {
+    if (editingFilter) {
+      form.reset({
+        name: editingFilter.name,
+        filter_pattern: editingFilter.filter_pattern,
+        group_type: editingFilter.group_type,
+      });
+    } else {
+      form.reset({
+        name: "",
+        filter_pattern: "",
+        group_type: "select",
+      });
+    }
+  }, [editingFilter]);
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        form.handleSubmit();
+      }}
+      className="space-y-4"
+    >
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <form.Field
+          name="name"
+          validators={{
+            onChange: ({ value }) => {
+              if (!value || !value.trim()) {
+                return "请输入过滤器名称";
+              }
+            },
+          }}
+        >
+          {(field) => (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                过滤器名称 *
+              </label>
+              <Input
+                type="text"
+                name={field.name}
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(e) => field.handleChange(e.target.value)}
+                placeholder="例如：日本节点"
+                className={field.state.meta.errors.length > 0 ? "border-red-500 focus-visible:ring-red-500" : ""}
+              />
+              {field.state.meta.errors.length > 0 && (
+                <p className="text-red-500 text-xs mt-1">{field.state.meta.errors[0]}</p>
+              )}
+            </div>
+          )}
+        </form.Field>
+
+        <form.Field
+          name="group_type"
+          validators={{
+            onChange: ({ value }) => {
+              if (!value) {
+                return "请选择组类型";
+              }
+            },
+          }}
+        >
+          {(field) => (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                组类型 *
+              </label>
+              <Select 
+                value={field.state.value} 
+                onValueChange={(value) => field.handleChange(value as "select" | "urltest")}
+              >
+                <SelectTrigger className={field.state.meta.errors.length > 0 ? "border-red-500 focus:ring-red-500" : ""}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="select">Select</SelectItem>
+                  <SelectItem value="urltest">URL Test</SelectItem>
+                </SelectContent>
+              </Select>
+              {field.state.meta.errors.length > 0 && (
+                <p className="text-red-500 text-xs mt-1">{field.state.meta.errors[0]}</p>
+              )}
+            </div>
+          )}
+        </form.Field>
+      </div>
+
+      <form.Field
+        name="filter_pattern"
+        validators={{
+          onChange: ({ value }) => {
+            if (!value || !value.trim()) {
+              return "请输入过滤字段";
+            }
+          },
+        }}
+      >
+        {(field) => (
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              过滤字段 *
+            </label>
+            <Input
+              type="text"
+              name={field.name}
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(e) => field.handleChange(e.target.value)}
+              placeholder="例如：日本|JP|jp (使用|分割多个关键字)"
+              className={field.state.meta.errors.length > 0 ? "border-red-500 focus-visible:ring-red-500" : ""}
+            />
+            {field.state.meta.errors.length > 0 && (
+              <p className="text-red-500 text-xs mt-1">{field.state.meta.errors[0]}</p>
+            )}
+            <p className="text-sm text-gray-500 mt-1">
+              使用"|"分割多个关键字，系统会匹配包含任意一个关键字的节点名称
+            </p>
+          </div>
+        )}
+      </form.Field>
+
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onCancel}
+          disabled={form.state.isSubmitting}
+        >
+          取消
+        </Button>
+        <form.Subscribe
+          selector={(state) => ({ 
+            canSubmit: state.canSubmit, 
+            isSubmitting: state.isSubmitting 
+          })}
+        >
+          {({ canSubmit, isSubmitting }) => (
+            <Button type="submit" disabled={!canSubmit || isSubmitting}>
+              {isSubmitting
+                ? editingFilter
+                  ? "更新中..."
+                  : "创建中..."
+                : editingFilter
+                ? "更新过滤器"
+                : "创建过滤器"}
+            </Button>
+          )}
+        </form.Subscribe>
+      </DialogFooter>
+    </form>
   );
 }
