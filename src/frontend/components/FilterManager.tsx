@@ -178,12 +178,12 @@ export function FilterManager() {
           filters.map((filter) => (
             <div
               key={filter.id}
-              className="bg-gradient-to-r from-purple-50 to-pink-50 p-6 rounded-xl border border-purple-200 hover:shadow-md transition-shadow"
+              className="bg-gradient-to-br from-white to-gray-50 border border-gray-200 rounded-xl p-6"
             >
               <div className="flex items-start justify-between">
                 <div className="flex items-start gap-4">
-                  <div className="p-3 bg-purple-100 rounded-xl">
-                    <Filter className="w-6 h-6 text-purple-600" />
+                  <div className="flex-shrink-0 w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
+                    <Filter size={14} className="text-purple-600" />
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
@@ -217,19 +217,19 @@ export function FilterManager() {
                     variant="ghost"
                     size="icon"
                     onClick={() => openEditDialog(filter)}
-                    className="text-gray-400 hover:text-blue-600 hover:bg-blue-50"
+                    className="p-2.5 bg-gray-50 text-gray-600 hover:bg-gray-100"
                     title="编辑过滤器"
                   >
-                    <Edit size={18} />
+                    <Edit size={16} />
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon"
                     onClick={() => setDeleteDialogFilter(filter)}
-                    className="text-gray-400 hover:text-red-600 hover:bg-red-50"
+                    className="p-2.5 bg-red-50 text-red-500 hover:bg-red-100"
                     title="删除过滤器"
                   >
-                    <Trash2 size={18} />
+                    <Trash2 size={16} />
                   </Button>
                 </div>
               </div>

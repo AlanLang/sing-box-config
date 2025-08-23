@@ -3,6 +3,7 @@ import {
   Check,
   Copy,
   Download,
+  Edit,
   FileText,
   Filter,
   Rss,
@@ -29,6 +30,21 @@ import {
 } from "./ui/alert-dialog";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "./ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "./ui/select";
 
 export function ConfigGenerator() {
   const [templates, setTemplates] = useState<Template[]>([]);
@@ -38,6 +54,8 @@ export function ConfigGenerator() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [editingConfig, setEditingConfig] = useState<GeneratedConfig | null>(null);
+  const [configDialogOpen, setConfigDialogOpen] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [deleteDialogConfig, setDeleteDialogConfig] =
     useState<GeneratedConfig | null>(null);
@@ -104,6 +122,21 @@ export function ConfigGenerator() {
     }
   };
 
+  const openCreateDialog = () => {
+    setEditingConfig(null);
+    setConfigDialogOpen(true);
+  };
+
+  const openEditDialog = (config: GeneratedConfig) => {
+    setEditingConfig(config);
+    setConfigDialogOpen(true);
+  };
+
+  const closeDialog = () => {
+    setConfigDialogOpen(false);
+    setEditingConfig(null);
+  };
+
   const handleDeleteConfig = (config: GeneratedConfig) => {
     setDeleteDialogConfig(config);
   };
@@ -138,7 +171,7 @@ export function ConfigGenerator() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold text-gray-900">配置生成</h2>
-        <Button onClick={() => setShowCreateForm(true)}>
+        <Button onClick={openCreateDialog}>
           + 新建配置
         </Button>
       </div>
@@ -149,20 +182,35 @@ export function ConfigGenerator() {
         </div>
       )}
 
-      {/* 创建配置表单 */}
-      {showCreateForm && (
-        <CreateConfigForm
-          templates={templates}
-          subscriptions={subscriptions}
-          filters={filters}
-          onSuccess={() => {
-            setShowCreateForm(false);
-            loadData();
-          }}
-          onCancel={() => setShowCreateForm(false)}
-          onError={setError}
-        />
-      )}
+      {/* 配置对话框 */}
+      <Dialog open={configDialogOpen} onOpenChange={setConfigDialogOpen}>
+        <DialogContent className="sm:max-w-[600px] max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {editingConfig ? "编辑配置" : "创建配置"}
+            </DialogTitle>
+            <DialogDescription>
+              {editingConfig
+                ? "修改配置的设置信息"
+                : "创建一个新的配置，选择模板、订阅和过滤器"
+              }
+            </DialogDescription>
+          </DialogHeader>
+
+          <ConfigForm
+            editingConfig={editingConfig}
+            templates={templates}
+            subscriptions={subscriptions}
+            filters={filters}
+            onSuccess={() => {
+              closeDialog();
+              loadData();
+            }}
+            onCancel={closeDialog}
+            onError={setError}
+          />
+        </DialogContent>
+      </Dialog>
 
       {/* 配置列表 */}
       <div className="space-y-4">
@@ -318,13 +366,25 @@ export function ConfigGenerator() {
                         <Download size={16} />
                       </a>
 
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => openEditDialog(config)}
+                        className="p-2.5 bg-gray-50 text-gray-600 hover:bg-gray-100"
+                        title="编辑配置"
+                      >
+                        <Edit size={16} />
+                      </Button>
+
+                      <Button
+                        variant="ghost"
+                        size="icon"
                         onClick={() => handleDeleteConfig(config)}
-                        className="p-2.5 bg-red-50 text-red-500 rounded-xl hover:bg-red-100 transition-all duration-200 flex items-center justify-center shadow-sm hover:shadow-md border border-red-100"
+                        className="p-2.5 bg-red-50 text-red-500 hover:bg-red-100"
                         title="删除配置"
                       >
                         <Trash2 size={16} />
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -360,7 +420,8 @@ export function ConfigGenerator() {
   );
 }
 
-interface CreateConfigFormProps {
+interface ConfigFormProps {
+  editingConfig?: GeneratedConfig | null;
   templates: Template[];
   subscriptions: Subscription[];
   filters: FilterType[];
@@ -369,14 +430,15 @@ interface CreateConfigFormProps {
   onError: (error: string) => void;
 }
 
-function CreateConfigForm({
+function ConfigForm({
+  editingConfig,
   templates,
   subscriptions,
   filters,
   onSuccess,
   onCancel,
   onError,
-}: CreateConfigFormProps) {
+}: ConfigFormProps) {
   const [formData, setFormData] = useState<CreateConfigRequest>({
     name: "",
     template_id: "",
@@ -384,6 +446,25 @@ function CreateConfigForm({
     filter_ids: [],
   });
   const [submitting, setSubmitting] = useState(false);
+
+  // 初始化表单数据
+  useEffect(() => {
+    if (editingConfig) {
+      setFormData({
+        name: editingConfig.name,
+        template_id: editingConfig.template_id,
+        subscription_ids: editingConfig.subscription_ids,
+        filter_ids: editingConfig.filter_ids || [],
+      });
+    } else {
+      setFormData({
+        name: "",
+        template_id: "",
+        subscription_ids: [],
+        filter_ids: [],
+      });
+    }
+  }, [editingConfig]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -399,10 +480,14 @@ function CreateConfigForm({
 
     try {
       setSubmitting(true);
-      await api.createConfig(formData);
+      if (editingConfig) {
+        await api.updateConfig(editingConfig.id, formData);
+      } else {
+        await api.createConfig(formData);
+      }
       onSuccess();
     } catch (err) {
-      onError("创建配置失败");
+      onError(editingConfig ? "更新配置失败" : "创建配置失败");
       console.error(err);
     } finally {
       setSubmitting(false);
@@ -428,19 +513,15 @@ function CreateConfigForm({
   };
 
   return (
-    <div className="border rounded-lg p-4 bg-white">
-      <h3 className="text-lg font-medium text-gray-900 mb-4">创建新配置</h3>
-
-      <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
             配置名称 *
           </label>
-          <input
+          <Input
             type="text"
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             placeholder="例如: 我的配置"
             required
           />
@@ -450,21 +531,21 @@ function CreateConfigForm({
           <label className="block text-sm font-medium text-gray-700 mb-1">
             选择模板 *
           </label>
-          <select
-            value={formData.template_id}
-            onChange={(e) =>
-              setFormData({ ...formData, template_id: e.target.value })
-            }
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            required
+          <Select 
+            value={formData.template_id} 
+            onValueChange={(value) => setFormData({ ...formData, template_id: value })}
           >
-            <option value="">请选择模板</option>
-            {templates.map((template) => (
-              <option key={template.id} value={template.id}>
-                {template.name}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger>
+              <SelectValue placeholder="请选择模板" />
+            </SelectTrigger>
+            <SelectContent>
+              {templates.map((template) => (
+                <SelectItem key={template.id} value={template.id}>
+                  {template.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div>
@@ -539,27 +620,25 @@ function CreateConfigForm({
           </div>
         </div>
 
-        <div className="flex space-x-3">
-          <button
-            type="submit"
-            disabled={submitting}
-            className={`flex-1 py-2 px-4 rounded-lg font-medium transition-colors ${
-              submitting
-                ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                : "bg-blue-600 text-white hover:bg-blue-700"
-            }`}
-          >
-            {submitting ? "创建中..." : "创建配置"}
-          </button>
-          <button
-            type="button"
-            onClick={onCancel}
-            className="flex-1 py-2 px-4 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
-          >
-            取消
-          </button>
-        </div>
-      </form>
-    </div>
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onCancel}
+          disabled={submitting}
+        >
+          取消
+        </Button>
+        <Button type="submit" disabled={submitting}>
+          {submitting
+            ? editingConfig
+              ? "更新中..."
+              : "创建中..."
+            : editingConfig
+            ? "更新配置"
+            : "创建配置"}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }

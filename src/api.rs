@@ -42,7 +42,7 @@ pub fn create_api_routes() -> Router<AppState> {
     .route("/subscriptions/{id}/refresh", post(refresh_subscription))
     // Config routes
     .route("/configs", get(get_configs).post(create_config))
-    .route("/configs/{id}", get(get_config).delete(delete_config))
+    .route("/configs/{id}", get(get_config).put(update_config).delete(delete_config))
     // Filter routes
     .route("/filters", get(get_filters).post(create_filter))
     .route("/filters/{id}", put(update_filter).delete(delete_filter))
@@ -363,6 +363,36 @@ async fn get_config(
   };
 
   Ok(Json(serde_json::to_value(config).unwrap()))
+}
+
+async fn update_config(
+  State(state): State<AppState>,
+  Path(id): Path<String>,
+  Json(req): Json<CreateConfigRequest>,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+  // 获取配置索引
+  let mut configs_index = match state.storage.get_configs().await {
+    Ok(index) => index,
+    Err(_) => return Err(StatusCode::INTERNAL_SERVER_ERROR),
+  };
+
+  // 查找要更新的配置
+  if let Some(config) = configs_index.configs.iter_mut().find(|c| c.id == id) {
+    // 更新配置信息
+    config.name = req.name;
+    config.template_id = req.template_id;
+    config.subscription_ids = req.subscription_ids;
+    config.filter_ids = req.filter_ids;
+
+    // 保存更新后的配置索引
+    if let Err(_) = state.storage.save_configs(&configs_index).await {
+      return Err(StatusCode::INTERNAL_SERVER_ERROR);
+    }
+
+    Ok(Json(serde_json::json!({"message": "Config updated successfully"})))
+  } else {
+    Err(StatusCode::NOT_FOUND)
+  }
 }
 
 async fn delete_config(

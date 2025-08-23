@@ -164,6 +164,13 @@ class ApiService {
     });
   }
 
+  async updateConfig(id: string, data: CreateConfigRequest): Promise<void> {
+    return this.request(`/configs/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
   async deleteConfig(id: string): Promise<void> {
     return this.request(`/configs/${id}`, {
       method: "DELETE",
