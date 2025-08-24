@@ -2,12 +2,7 @@ import { useForm } from "@tanstack/react-form";
 import { Copy, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import {
-  type CreateTemplateRequest,
-  type Template,
-  type TemplateConfig,
-  api,
-} from "../lib/api";
+import { type Template, type TemplateConfig, api } from "../lib/api";
 import { SimpleJsonEditor } from "./SimpleJsonEditor";
 import {
   AlertDialog,
@@ -30,8 +25,6 @@ import {
 } from "./ui/drawer";
 import { Input } from "./ui/input";
 
-type ViewMode = "list" | "edit" | "create";
-
 export function TemplateManager() {
   const [templates, setTemplates] = useState<Template[]>([]);
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(
@@ -42,10 +35,9 @@ export function TemplateManager() {
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<ViewMode>("list");
-  const [isEditing, setIsEditing] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [createTemplateSheetOpen, setCreateTemplateSheetOpen] = useState(false);
+  const [editTemplateSheetOpen, setEditTemplateSheetOpen] = useState(false);
 
   useEffect(() => {
     loadTemplates();
@@ -69,7 +61,6 @@ export function TemplateManager() {
       setSelectedTemplate(template);
       const config = await api.getTemplate(template.id);
       setTemplateConfig(config);
-      setViewMode("list");
     } catch (err) {
       setError("加载模板配置失败");
       console.error(err);
@@ -83,14 +74,9 @@ export function TemplateManager() {
 
   const handleEditTemplate = () => {
     if (selectedTemplate && templateConfig) {
-      setViewMode("edit");
+      setEditTemplateSheetOpen(true);
       setError(null);
     }
-  };
-
-  const handleBackToList = () => {
-    setViewMode("list");
-    setError(null);
   };
 
   const handleCopyTemplate = async () => {
@@ -168,23 +154,6 @@ export function TemplateManager() {
       <div className="flex items-center justify-center h-64">
         <div className="text-lg text-gray-600">加载中...</div>
       </div>
-    );
-  }
-
-  // 编辑模板视图
-  if (viewMode === "edit" && selectedTemplate && templateConfig) {
-    return (
-      <EditTemplateForm
-        template={selectedTemplate}
-        templateConfig={templateConfig}
-        onSuccess={() => {
-          loadTemplates();
-          loadTemplateConfig(selectedTemplate);
-          setViewMode("list");
-        }}
-        onCancel={handleBackToList}
-        onError={setError}
-      />
     );
   }
 
@@ -334,7 +303,7 @@ export function TemplateManager() {
           </DrawerHeader>
 
           <div className="flex-1 flex flex-col overflow-hidden">
-            <CreateTemplateForm
+            <TemplateForm
               onSuccess={(newTemplateId) => {
                 loadTemplates();
                 setCreateTemplateSheetOpen(false);
@@ -354,48 +323,101 @@ export function TemplateManager() {
           </div>
         </DrawerContent>
       </Drawer>
+
+      {/* 编辑模板抽屉 */}
+      <Drawer
+        open={editTemplateSheetOpen}
+        onOpenChange={setEditTemplateSheetOpen}
+      >
+        <DrawerContent className="flex flex-col h-full">
+          <DrawerHeader className="flex-shrink-0">
+            <DrawerTitle>编辑模板</DrawerTitle>
+            <DrawerDescription>修改现有模板的配置信息</DrawerDescription>
+          </DrawerHeader>
+
+          <div className="flex-1 flex flex-col overflow-hidden">
+            {selectedTemplate && templateConfig && (
+              <TemplateForm
+                template={selectedTemplate}
+                templateConfig={templateConfig}
+                onSuccess={() => {
+                  loadTemplates();
+                  setEditTemplateSheetOpen(false);
+                  // 重新加载选中模板的配置
+                  if (selectedTemplate) {
+                    loadTemplateConfig(selectedTemplate);
+                  }
+                }}
+                onCancel={() => setEditTemplateSheetOpen(false)}
+                onError={setError}
+              />
+            )}
+          </div>
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 }
 
-// 创建模板表单组件
-interface CreateTemplateFormProps {
-  onSuccess: (templateId: string) => void;
+// 统一模板表单组件（支持新增和编辑）
+interface TemplateFormProps {
+  template?: Template;
+  templateConfig?: TemplateConfig;
+  onSuccess: (templateId?: string) => void;
   onCancel: () => void;
   onError: (error: string) => void;
 }
 
-function CreateTemplateForm({
+function TemplateForm({
+  template,
+  templateConfig,
   onSuccess,
   onCancel,
   onError,
-}: CreateTemplateFormProps) {
-  const [jsonValue, setJsonValue] = useState("{\n  \n}");
+}: TemplateFormProps) {
+  const isEditing = !!(template && templateConfig);
+  const [jsonValue, setJsonValue] = useState(
+    isEditing ? JSON.stringify(templateConfig.config, null, 2) : "{\n  \n}",
+  );
 
   const form = useForm({
     defaultValues: {
-      name: "",
-      description: "",
+      name: isEditing ? templateConfig.name : "",
+      description: isEditing ? templateConfig.description : "",
     },
     onSubmit: async ({ value }) => {
+      let config;
       try {
-        const config = JSON.parse(jsonValue);
-
-        const result = await api.createTemplate({
-          name: value.name,
-          description: value.description,
-          config,
-        });
-
-        toast.success("模板创建成功");
-        onSuccess(result.id);
+        config = JSON.parse(jsonValue);
       } catch (err) {
-        if (err instanceof SyntaxError) {
-          toast.error("JSON格式不正确，请检查语法");
+        toast.error("JSON格式不正确，请检查语法");
+        console.error("JSON parse error:", err);
+        return;
+      }
+
+      try {
+        if (isEditing && template) {
+          // 编辑模式
+          await api.updateTemplate(template.id, {
+            name: value.name,
+            description: value.description,
+            config,
+          });
+          toast.success("模板更新成功");
+          onSuccess();
         } else {
-          toast.error("创建模板失败");
+          // 创建模式
+          const result = await api.createTemplate({
+            name: value.name,
+            description: value.description,
+            config,
+          });
+          toast.success("模板创建成功");
+          onSuccess(result.id);
         }
-        console.error(err);
+      } catch (err) {
+        toast.error(isEditing ? "更新模板失败" : "创建模板失败");
+        console.error("API error:", err);
       }
     },
   });
@@ -527,143 +549,17 @@ function CreateTemplateForm({
                 form.handleSubmit();
               }}
             >
-              {isSubmitting ? "创建中..." : "创建模板"}
+              {isSubmitting
+                ? isEditing
+                  ? "更新中..."
+                  : "创建中..."
+                : isEditing
+                  ? "更新模板"
+                  : "创建模板"}
             </Button>
           )}
         </form.Subscribe>
       </DrawerFooter>
     </>
-  );
-}
-
-// 编辑模板表单组件
-interface EditTemplateFormProps {
-  template: Template;
-  templateConfig: TemplateConfig;
-  onSuccess: () => void;
-  onCancel: () => void;
-  onError: (error: string) => void;
-}
-
-function EditTemplateForm({
-  template,
-  templateConfig,
-  onSuccess,
-  onCancel,
-  onError,
-}: EditTemplateFormProps) {
-  const [formData, setFormData] = useState<CreateTemplateRequest>({
-    name: templateConfig.name,
-    description: templateConfig.description,
-    config: templateConfig.config,
-  });
-  const [jsonValue, setJsonValue] = useState(
-    JSON.stringify(templateConfig.config, null, 2),
-  );
-  const [submitting, setSubmitting] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!formData.name.trim() || !formData.description.trim()) {
-      onError("请填写模板名称和描述");
-      return;
-    }
-
-    try {
-      const config = JSON.parse(jsonValue);
-      setSubmitting(true);
-
-      await api.updateTemplate(template.id, {
-        ...formData,
-        config,
-      });
-
-      onSuccess();
-    } catch (err) {
-      if (err instanceof SyntaxError) {
-        onError("JSON格式不正确，请检查语法");
-      } else {
-        onError("更新模板失败");
-      }
-      console.error(err);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-gray-900">编辑模板</h2>
-        <Button variant="ghost" onClick={onCancel}>
-          ← 返回详情
-        </Button>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              模板名称 *
-            </label>
-            <Input
-              type="text"
-              value={formData.name}
-              onChange={(e) =>
-                setFormData({ ...formData, name: e.target.value })
-              }
-              placeholder="例如: 基础模板"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              模板描述 *
-            </label>
-            <Input
-              type="text"
-              value={formData.description}
-              onChange={(e) =>
-                setFormData({ ...formData, description: e.target.value })
-              }
-              placeholder="简短描述模板用途"
-              required
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            配置内容 (JSON) *
-          </label>
-          <SimpleJsonEditor
-            value={jsonValue}
-            onChange={setJsonValue}
-            height={500}
-          />
-        </div>
-
-        <div className="flex space-x-4">
-          <Button
-            type="submit"
-            disabled={submitting}
-            variant="secondary"
-            className="flex-1"
-          >
-            {submitting ? "保存中..." : "保存更改"}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onCancel}
-            className="flex-1"
-          >
-            取消
-          </Button>
-        </div>
-      </form>
-    </div>
   );
 }

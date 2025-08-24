@@ -85,7 +85,7 @@ async fn update_template(
   State(state): State<AppState>,
   Path(id): Path<String>,
   Json(req): Json<CreateTemplateRequest>,
-) -> Result<StatusCode, StatusCode> {
+) -> Result<Json<serde_json::Value>, StatusCode> {
   let template_config = TemplateConfig {
     name: req.name.clone(),
     description: req.description.clone(),
@@ -118,7 +118,7 @@ async fn update_template(
     return Err(StatusCode::NOT_FOUND);
   }
 
-  Ok(StatusCode::OK)
+  Ok(Json(serde_json::json!({"message": "Template updated successfully"})))
 }
 
 async fn copy_template(
