@@ -6,7 +6,12 @@ import { routeTree } from "./frontend/routeTree.gen";
 import "./frontend/styles.css";
 
 // Create a new router instance
-const router = createRouter({ routeTree });
+const router = createRouter({ 
+  routeTree,
+  defaultPreload: 'intent',
+  // Disable dev tools in production
+  devtools: false
+});
 
 // Register the router instance for type safety
 declare module "@tanstack/react-router" {
