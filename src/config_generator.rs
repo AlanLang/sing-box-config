@@ -79,7 +79,7 @@ impl ConfigGenerator {
       .and_then(|v| v.as_array_mut())
       .context("Config must have 'outbounds' array")?;
 
-    // 4. 找到主 Select selector 并清空其 outbounds
+    // 4. 找到主 Select selector 的索引
     let mut select_index = None;
     for (i, outbound) in outbounds.iter().enumerate() {
       if let Some(tag) = outbound.get("tag").and_then(|v| v.as_str()) {
@@ -92,43 +92,12 @@ impl ConfigGenerator {
 
     let select_index = select_index.context("Template must have a 'Select' outbound")?;
 
-    // 5. 为每个订阅创建 selector 组
-    let mut group_names = Vec::new();
-    for (group_name, nodes) in subscription_groups {
-      // 创建组的 outbound 列表（节点标签）
-      let group_outbounds: Vec<Value> = nodes
-        .iter()
-        .map(|node| Value::String(node.name.clone()))
-        .collect();
-
-      // 创建订阅组的 selector
-      let group_selector = serde_json::json!({
-          "type": "selector",
-          "tag": group_name,
-          "outbounds": group_outbounds,
-          "interrupt_exist_connections": true
-      });
-
-      outbounds.push(group_selector);
-      group_names.push(group_name.clone());
-
-      // 添加所有节点到 outbounds
-      for node in nodes {
-        let mut node_config = Map::new();
-        node_config.insert("type".to_string(), Value::String(node.node_type.clone()));
-        node_config.insert("tag".to_string(), Value::String(node.name.clone()));
-
-        // 添加节点的具体配置，保持原有顺序
-        for (key, value) in &node.config {
-          node_config.insert(key.clone(), value.clone());
-        }
-
-        outbounds.push(Value::Object(node_config));
-      }
-    }
-
-    // 6. 为每个过滤器创建 selector/urltest 组
+    // 5. 创建所有新的outbound条目，但不立即添加到原数组
+    let mut new_outbounds = Vec::new();
     let mut filter_group_names = Vec::new();
+    let mut group_names = Vec::new();
+
+    // 6. 为每个过滤器创建 selector/urltest 组（优先处理）
     for filter in filters {
       // 收集所有订阅中匹配过滤器的节点
       let mut filtered_nodes = Vec::new();
@@ -170,25 +139,80 @@ impl ConfigGenerator {
           }
         };
         
-        outbounds.push(filter_group);
+        new_outbounds.push(filter_group);
         filter_group_names.push(filter.name.clone());
       }
     }
 
-    // 7. 添加新的组名到主 Select 的 outbounds 列表（不清除原有内容）
+    // 7. 为每个订阅创建 selector 组
+    for (group_name, nodes) in subscription_groups {
+      // 创建组的 outbound 列表（节点标签）
+      let group_outbounds: Vec<Value> = nodes
+        .iter()
+        .map(|node| Value::String(node.name.clone()))
+        .collect();
+
+      // 创建订阅组的 selector
+      let group_selector = serde_json::json!({
+          "type": "selector",
+          "tag": group_name,
+          "outbounds": group_outbounds,
+          "interrupt_exist_connections": true
+      });
+
+      new_outbounds.push(group_selector);
+      group_names.push(group_name.clone());
+
+      // 添加所有节点到新的outbounds列表
+      for node in nodes {
+        let mut node_config = Map::new();
+        node_config.insert("type".to_string(), Value::String(node.node_type.clone()));
+        node_config.insert("tag".to_string(), Value::String(node.name.clone()));
+
+        // 添加节点的具体配置，保持原有顺序
+        for (key, value) in &node.config {
+          node_config.insert(key.clone(), value.clone());
+        }
+
+        new_outbounds.push(Value::Object(node_config));
+      }
+    }
+
+    // 8. 更新主 Select 的 outbounds 列表
     if let Some(select_outbound) = outbounds.get_mut(select_index) {
       if let Some(select_outbounds) = select_outbound
         .get_mut("outbounds")
         .and_then(|v| v.as_array_mut())
       {
-        // 直接添加新的组名，不清除原有的 selector 内容
-        for group_name in group_names {
-          select_outbounds.push(Value::String(group_name));
+        // 首先添加过滤器组名（确保过滤器组永远排在最上面）
+        for filter_group_name in &filter_group_names {
+          select_outbounds.push(Value::String(filter_group_name.clone()));
         }
-        // 同时添加过滤器组名
-        for filter_group_name in filter_group_names {
-          select_outbounds.push(Value::String(filter_group_name));
+        // 然后添加订阅组名
+        for group_name in &group_names {
+          select_outbounds.push(Value::String(group_name.clone()));
         }
+      }
+    }
+
+    // 9. 重新构建outbounds数组：过滤器组 + 原有内容 + 订阅组和节点
+    let original_outbounds = outbounds.clone();
+    outbounds.clear();
+    
+    // 首先添加过滤器组
+    for (i, outbound) in new_outbounds.iter().enumerate() {
+      if i < filter_group_names.len() {
+        outbounds.push(outbound.clone());
+      }
+    }
+    
+    // 然后添加原有的outbounds
+    outbounds.extend(original_outbounds);
+    
+    // 最后添加订阅组和节点
+    for (i, outbound) in new_outbounds.iter().enumerate() {
+      if i >= filter_group_names.len() {
+        outbounds.push(outbound.clone());
       }
     }
 
