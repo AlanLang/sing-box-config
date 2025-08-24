@@ -120,6 +120,23 @@ impl Storage {
     Ok(id)
   }
 
+  pub async fn copy_template(&self, template_id: &str) -> Result<String> {
+    // 获取原模板的配置
+    let original_config = self.get_template_config(template_id).await?;
+    
+    // 创建新的模板名称（原名称 + "-复制"）
+    let new_name = format!("{}-复制", original_config.name);
+    
+    // 创建新模板
+    let req = CreateTemplateRequest {
+      name: new_name,
+      description: original_config.description,
+      config: original_config.config,
+    };
+    
+    self.create_template(req).await
+  }
+
   // Subscription operations
   pub async fn ensure_subscriptions_index(&self) -> Result<()> {
     let path = format!("{}/subscriptions/subscriptions.json", self.data_dir);

@@ -23,13 +23,14 @@ pub fn create_api_routes() -> Router<AppState> {
     .route("/status", get(status))
     // Template routes
     .route("/templates", get(get_templates).post(create_template))
+    .route("/templates/{id}/copy", post(copy_template))
+    .route("/templates/{id}/usage", get(check_template_usage))
     .route(
       "/templates/{id}",
       get(get_template)
         .put(update_template)
         .delete(delete_template),
     )
-    .route("/templates/{id}/usage", get(check_template_usage))
     // Subscription routes
     .route(
       "/subscriptions",
@@ -118,6 +119,16 @@ async fn update_template(
   }
 
   Ok(StatusCode::OK)
+}
+
+async fn copy_template(
+  State(state): State<AppState>,
+  Path(id): Path<String>,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+  match state.storage.copy_template(&id).await {
+    Ok(new_id) => Ok(Json(serde_json::json!({"id": new_id}))),
+    Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+  }
 }
 
 async fn check_template_usage(

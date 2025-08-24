@@ -1,5 +1,5 @@
 import { useForm } from "@tanstack/react-form";
-import { Plus } from "lucide-react";
+import { Copy, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -91,6 +91,28 @@ export function TemplateManager() {
   const handleBackToList = () => {
     setViewMode("list");
     setError(null);
+  };
+
+  const handleCopyTemplate = async () => {
+    if (!selectedTemplate) return;
+
+    try {
+      const result = await api.copyTemplate(selectedTemplate.id);
+      await loadTemplates();
+      toast.success("模板复制成功");
+
+      // 使用定时器延迟选中新模板，确保模板列表已更新
+      setTimeout(async () => {
+        const response = await api.getTemplates();
+        const newTemplate = response.templates.find((t) => t.id === result.id);
+        if (newTemplate) {
+          loadTemplateConfig(newTemplate);
+        }
+      }, 100);
+    } catch (err) {
+      toast.error("复制模板失败");
+      console.error(err);
+    }
   };
 
   const handleDeleteTemplate = async () => {
@@ -255,6 +277,14 @@ export function TemplateManager() {
                 <div className="flex space-x-3">
                   <Button onClick={handleEditTemplate} variant="secondary">
                     编辑模板
+                  </Button>
+                  <Button
+                    onClick={handleCopyTemplate}
+                    variant="outline"
+                    className="gap-2"
+                  >
+                    <Copy size={16} />
+                    复制模板
                   </Button>
                   <Button onClick={handleDeleteTemplate} variant="destructive">
                     删除模板

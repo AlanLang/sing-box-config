@@ -1,8 +1,16 @@
 import { useForm } from "@tanstack/react-form";
-import { Calendar, Edit, Globe, Plus, RefreshCw, Rss, Trash2 } from "lucide-react";
+import {
+  Calendar,
+  Edit,
+  Globe,
+  Plus,
+  RefreshCw,
+  Rss,
+  Trash2,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { type Subscription, type UpdateSubscriptionRequest, api } from "../lib/api";
+import { type Subscription, api } from "../lib/api";
 
 import {
   AlertDialog,
@@ -30,7 +38,8 @@ export function SubscriptionManager() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [subscriptionDialogOpen, setSubscriptionDialogOpen] = useState(false);
-  const [editingSubscription, setEditingSubscription] = useState<Subscription | null>(null);
+  const [editingSubscription, setEditingSubscription] =
+    useState<Subscription | null>(null);
   const [refreshingId, setRefreshingId] = useState<string | null>(null);
   const [deleteDialogSubscription, setDeleteDialogSubscription] =
     useState<Subscription | null>(null);
@@ -238,7 +247,7 @@ export function SubscriptionManager() {
                     >
                       <Edit size={16} />
                     </Button>
-                    
+
                     <Button
                       variant="secondary"
                       size="icon"
@@ -307,18 +316,21 @@ export function SubscriptionManager() {
       >
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
-            <DialogTitle>{editingSubscription ? "编辑订阅" : "添加订阅"}</DialogTitle>
+            <DialogTitle>
+              {editingSubscription ? "编辑订阅" : "添加订阅"}
+            </DialogTitle>
             <DialogDescription>
-              {editingSubscription 
+              {editingSubscription
                 ? "修改订阅信息，URL 更改后需要重新刷新订阅数据"
-                : "添加一个新的机场订阅，系统会立即下载订阅数据"
-              }
+                : "添加一个新的机场订阅，系统会立即下载订阅数据"}
             </DialogDescription>
           </DialogHeader>
 
           <SubscriptionForm
             subscription={editingSubscription}
-            onSuccess={editingSubscription ? handleEditSuccess : handleCreateSuccess}
+            onSuccess={
+              editingSubscription ? handleEditSuccess : handleCreateSuccess
+            }
             onCancel={editingSubscription ? closeEditDialog : closeCreateDialog}
           />
         </DialogContent>
@@ -478,10 +490,13 @@ function SubscriptionForm({
         >
           {({ canSubmit, isSubmitting }) => (
             <Button type="submit" disabled={!canSubmit || isSubmitting}>
-              {isSubmitting 
-                ? (isEditing ? "更新中..." : "创建中...") 
-                : (isEditing ? "更新订阅" : "创建订阅")
-              }
+              {isSubmitting
+                ? isEditing
+                  ? "更新中..."
+                  : "创建中..."
+                : isEditing
+                  ? "更新订阅"
+                  : "创建订阅"}
             </Button>
           )}
         </form.Subscribe>

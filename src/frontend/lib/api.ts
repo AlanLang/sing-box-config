@@ -114,6 +114,12 @@ class ApiService {
     });
   }
 
+  async copyTemplate(id: string): Promise<{ id: string }> {
+    return this.request(`/templates/${id}/copy`, {
+      method: "POST",
+    });
+  }
+
   async checkTemplateUsage(
     id: string,
   ): Promise<{ is_used: boolean; using_configs: string[] }> {
@@ -147,7 +153,10 @@ class ApiService {
     });
   }
 
-  async updateSubscription(id: string, data: UpdateSubscriptionRequest): Promise<void> {
+  async updateSubscription(
+    id: string,
+    data: UpdateSubscriptionRequest,
+  ): Promise<void> {
     return this.request(`/subscriptions/${id}`, {
       method: "PUT",
       body: JSON.stringify(data),
