@@ -6,11 +6,10 @@ import { routeTree } from "./frontend/routeTree.gen";
 import "./frontend/styles.css";
 
 // Create a new router instance
-const router = createRouter({ 
+const router = createRouter({
   routeTree,
-  defaultPreload: 'intent',
+  defaultPreload: "intent",
   // Disable dev tools in production
-  devtools: false
 });
 
 // Register the router instance for type safety

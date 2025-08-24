@@ -9,11 +9,16 @@ export default defineConfig({
       root: "web",
     },
   },
+  html: {
+    title: "SingBoxConfig",
+  },
   environments: {
     web: {
       source: {
         define: {
-          "process.env.NODE_ENV": JSON.stringify(process.env.NODE_ENV || "production"),
+          "process.env.NODE_ENV": JSON.stringify(
+            process.env.NODE_ENV || "production",
+          ),
         },
       },
     },
