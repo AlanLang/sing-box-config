@@ -1,4 +1,3 @@
-use crate::utils::mask_subscription_url;
 use chrono::{DateTime, Utc};
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -29,40 +28,18 @@ pub struct Subscription {
   pub id: String,
   pub name: String,
   pub url: String,
+  pub website: Option<String>,
   pub last_updated: Option<DateTime<Utc>>,
   pub created_at: DateTime<Utc>,
 }
 
-impl Subscription {
-  pub fn to_response(&self) -> SubscriptionResponse {
-    SubscriptionResponse {
-      id: self.id.clone(),
-      name: self.name.clone(),
-      url: mask_subscription_url(&self.url),
-      last_updated: self.last_updated,
-      created_at: self.created_at,
-    }
-  }
-}
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SubscriptionResponse {
-  pub id: String,
-  pub name: String,
-  pub url: String, // 这里会是脱敏后的URL
-  pub last_updated: Option<DateTime<Utc>>,
-  pub created_at: DateTime<Utc>,
-}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SubscriptionsIndex {
   pub subscriptions: Vec<Subscription>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SubscriptionsResponseIndex {
-  pub subscriptions: Vec<SubscriptionResponse>,
-}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProxyNode {
@@ -108,12 +85,14 @@ pub struct CreateTemplateRequest {
 pub struct CreateSubscriptionRequest {
   pub name: String,
   pub url: String,
+  pub website: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UpdateSubscriptionRequest {
   pub name: String,
   pub url: String,
+  pub website: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

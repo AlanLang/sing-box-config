@@ -174,6 +174,7 @@ impl Storage {
       id: id.clone(),
       name: req.name,
       url: req.url,
+      website: req.website,
       last_updated: None,
       created_at: Utc::now(),
     };
@@ -189,6 +190,7 @@ impl Storage {
     if let Some(subscription) = index.subscriptions.iter_mut().find(|s| s.id == id) {
       subscription.name = req.name;
       subscription.url = req.url;
+      subscription.website = req.website;
       // 如果URL改变了，清除最后更新时间，强制用户重新刷新
       subscription.last_updated = None;
       

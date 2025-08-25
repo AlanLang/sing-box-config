@@ -171,9 +171,17 @@ export function SubscriptionManager() {
               {/* 头部区域 */}
               <div className="relative">
                 <div className="mb-4">
-                  <h4 className="text-lg font-semibold text-gray-900 mb-1">
-                    {subscription.name}
-                  </h4>
+                  {subscription.website ? (
+                    <h4 className="text-lg font-semibold text-blue-600 mb-1 hover:text-blue-800 cursor-pointer transition-colors"
+                        onClick={() => window.open(subscription.website, '_blank')}
+                        title="点击访问官网">
+                      {subscription.name}
+                    </h4>
+                  ) : (
+                    <h4 className="text-lg font-semibold text-gray-900 mb-1">
+                      {subscription.name}
+                    </h4>
+                  )}
                   <div className="w-12 h-1 bg-gradient-to-r from-green-500 to-teal-500 rounded-full"></div>
                 </div>
 
@@ -355,6 +363,7 @@ function SubscriptionForm({
     defaultValues: {
       name: subscription?.name || "",
       url: subscription?.url || "",
+      website: subscription?.website || "",
     },
     onSubmit: async ({ value }) => {
       try {
@@ -469,6 +478,50 @@ function SubscriptionForm({
                 {field.state.meta.errors[0]}
               </p>
             )}
+          </div>
+        )}
+      </form.Field>
+
+      <form.Field
+        name="website"
+        validators={{
+          onChange: ({ value }) => {
+            if (value && value.trim()) {
+              try {
+                new URL(value);
+              } catch {
+                return "请输入有效的网站地址";
+              }
+            }
+          },
+        }}
+      >
+        {(field) => (
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              机场官网 (可选)
+            </label>
+            <Input
+              type="url"
+              name={field.name}
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(e) => field.handleChange(e.target.value)}
+              placeholder="https://example.com"
+              className={
+                field.state.meta.errors.length > 0
+                  ? "border-red-500 focus-visible:ring-red-500"
+                  : ""
+              }
+            />
+            {field.state.meta.errors.length > 0 && (
+              <p className="text-red-500 text-xs mt-1">
+                {field.state.meta.errors[0]}
+              </p>
+            )}
+            <p className="text-xs text-gray-500 mt-1">
+              填写后可点击订阅名称跳转到官网
+            </p>
           </div>
         )}
       </form.Field>

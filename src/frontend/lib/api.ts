@@ -17,6 +17,7 @@ export interface Subscription {
   id: string;
   name: string;
   url: string;
+  website?: string;
   last_updated: string | null;
   created_at: string;
 }
@@ -40,11 +41,13 @@ export interface CreateTemplateRequest {
 export interface CreateSubscriptionRequest {
   name: string;
   url: string;
+  website?: string;
 }
 
 export interface UpdateSubscriptionRequest {
   name: string;
   url: string;
+  website?: string;
 }
 
 export interface CreateConfigRequest {
