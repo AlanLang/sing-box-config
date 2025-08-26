@@ -230,26 +230,4 @@ impl ConfigGenerator {
     })
   }
 
-  pub async fn generate_and_save_config(&self, config_id: &str) -> Result<String> {
-    // 获取配置信息
-    let configs_index = self.storage.get_configs().await?;
-    let config = configs_index
-      .configs
-      .iter()
-      .find(|c| c.id == config_id)
-      .context("Config not found")?;
-
-    // 生成配置
-    let generated_config = self
-      .generate_config(&config.template_id, &config.subscription_ids)
-      .await?;
-
-    // 保存生成的配置
-    self
-      .storage
-      .save_generated_config(&config.download_token, &generated_config)
-      .await?;
-
-    Ok(config.download_token.clone())
-  }
 }

@@ -11,6 +11,11 @@ use axum::{
 };
 use std::sync::Arc;
 
+// 辅助函数，用于统一错误处理
+fn handle_storage_error<T>(result: anyhow::Result<T>) -> Result<T, StatusCode> {
+  result.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+}
+
 #[derive(Clone)]
 pub struct AppState {
   pub storage: Arc<Storage>,
@@ -55,20 +60,16 @@ async fn status() -> &'static str {
 
 // Template handlers
 async fn get_templates(State(state): State<AppState>) -> Result<Json<TemplatesIndex>, StatusCode> {
-  match state.storage.get_templates().await {
-    Ok(templates) => Ok(Json(templates)),
-    Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
-  }
+  let templates = handle_storage_error(state.storage.get_templates().await)?;
+  Ok(Json(templates))
 }
 
 async fn create_template(
   State(state): State<AppState>,
   Json(req): Json<CreateTemplateRequest>,
 ) -> Result<Json<serde_json::Value>, StatusCode> {
-  match state.storage.create_template(req).await {
-    Ok(id) => Ok(Json(serde_json::json!({"id": id}))),
-    Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
-  }
+  let id = handle_storage_error(state.storage.create_template(req).await)?;
+  Ok(Json(serde_json::json!({"id": id})))
 }
 
 async fn get_template(

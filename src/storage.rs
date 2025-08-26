@@ -277,25 +277,6 @@ impl Storage {
     Ok(id)
   }
 
-  pub async fn get_generated_config(&self, token: &str) -> Result<Option<serde_json::Value>> {
-    let path = format!("{}/configs/generated/{}.json", self.data_dir, token);
-    if !Path::new(&path).exists() {
-      return Ok(None);
-    }
-
-    let content = fs::read_to_string(&path)
-      .await
-      .context("Failed to read generated config")?;
-    let config: serde_json::Value = serde_json::from_str(&content)?;
-    Ok(Some(config))
-  }
-
-  pub async fn save_generated_config(&self, token: &str, config: &serde_json::Value) -> Result<()> {
-    let path = format!("{}/configs/generated/{}.json", self.data_dir, token);
-    let content = serde_json::to_string_pretty(config)?;
-    fs::write(&path, content).await?;
-    Ok(())
-  }
 
   // Filter operations
   pub async fn ensure_filters_index(&self) -> Result<()> {
