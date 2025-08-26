@@ -63,11 +63,10 @@ async fn main() -> anyhow::Result<()> {
     .ok()
     .and_then(|p| p.parse::<u16>().ok())
     .unwrap_or(3005);
-    
+
   let addr = SocketAddr::from(([0, 0, 0, 0], port));
   let listener = tokio::net::TcpListener::bind(addr).await?;
   log::info!("Server starting on port {}", port);
-  log::info!("Listening on {}", addr);
   axum::serve(listener, app).await?;
 
   Ok(())
