@@ -145,6 +145,12 @@ impl SubscriptionService {
         continue;
       }
       
+      // 跳过注释行和状态行
+      if line.starts_with("REMARKS=") || line.starts_with("STATUS=") {
+        log::debug!("Skipping comment line: {}", &line[..std::cmp::min(50, line.len())]);
+        continue;
+      }
+      
       log::debug!("Processing line {}: {}", index, &line[..std::cmp::min(100, line.len())]);
 
       match self.parse_single_proxy_link(line, subscription_name, index) {
@@ -191,24 +197,56 @@ impl SubscriptionService {
     subscription_name: &str,
     index: usize,
   ) -> Result<ProxyNode> {
-    // ss://method:password@server:port#name
+    // ss://method:password@server:port#name 或 ss://base64@server:port/?params#name
+    log::debug!("Parsing shadowsocks link: {}", &link[..std::cmp::min(100, link.len())]);
+    
     let url = url::Url::parse(link)?;
 
     let host = url.host_str().context("Missing host")?;
     let port = url.port().context("Missing port")?;
 
-    // 解析 method:password
+    // 解析 method:password 或 SS2022 格式
     let userinfo = url.username();
-    let (method, password) = if let Ok(decoded) = general_purpose::STANDARD.decode(userinfo) {
-      let decoded_str = String::from_utf8(decoded)?;
-      let parts: Vec<&str> = decoded_str.splitn(2, ':').collect();
+    log::debug!("Raw userinfo: {}", userinfo);
+    
+    // URL 解码 userinfo（如果需要）
+    let userinfo_decoded = urlencoding::decode(userinfo)
+      .map(|s| s.to_string())
+      .unwrap_or_else(|_| userinfo.to_string());
+    log::debug!("URL decoded userinfo: {}", userinfo_decoded);
+    
+    let (method, password) = if let Ok(decoded) = general_purpose::STANDARD.decode(&userinfo_decoded) {
+      match String::from_utf8(decoded) {
+        Ok(decoded_str) => {
+          log::debug!("Decoded userinfo: {}", decoded_str);
+          let parts: Vec<&str> = decoded_str.split(':').collect();
+          
+          if parts.len() == 2 {
+            // 标准格式：method:password
+            (parts[0].to_string(), parts[1].to_string())
+          } else if parts.len() == 3 && parts[0].contains("2022") {
+            // SS 2022 格式：method:identity:psk
+            // 对于 SS 2022，密码格式为 identity:psk
+            (parts[0].to_string(), format!("{}:{}", parts[1], parts[2]))
+          } else {
+            log::warn!("Unexpected shadowsocks userinfo format: {} parts - {:?}", parts.len(), parts);
+            return Err(anyhow::anyhow!("Invalid shadowsocks userinfo format"));
+          }
+        }
+        Err(e) => {
+          log::warn!("Failed to convert decoded bytes to UTF-8: {}", e);
+          return Err(anyhow::anyhow!("Failed to decode shadowsocks userinfo"));
+        }
+      }
+    } else {
+      // 如果不是 base64，可能是直接的 method:password 格式
+      let parts: Vec<&str> = userinfo.splitn(2, ':').collect();
       if parts.len() == 2 {
         (parts[0].to_string(), parts[1].to_string())
       } else {
-        return Err(anyhow::anyhow!("Invalid shadowsocks userinfo"));
+        log::warn!("Failed to decode userinfo as base64: {}", userinfo);
+        return Err(anyhow::anyhow!("Failed to decode shadowsocks userinfo"));
       }
-    } else {
-      return Err(anyhow::anyhow!("Failed to decode shadowsocks userinfo"));
     };
 
     let name = url
@@ -227,6 +265,28 @@ impl SubscriptionService {
     config.insert("server_port".to_string(), Value::Number(port.into()));
     config.insert("method".to_string(), Value::String(method));
     config.insert("password".to_string(), Value::String(password));
+
+    // 处理查询参数
+    for (key, value) in url.query_pairs() {
+      match key.as_ref() {
+        "udp" => {
+          if value == "1" || value.to_lowercase() == "true" {
+            config.insert("udp_over_tcp".to_string(), Value::Bool(true));
+          }
+        },
+        "tfo" => {
+          if value == "1" || value.to_lowercase() == "true" {
+            config.insert("tcp_fast_open".to_string(), Value::Bool(true));
+          }
+        },
+        "group" => {
+          // group 参数通常用于分组，这里可以忽略
+        },
+        _ => {
+          log::debug!("Ignored shadowsocks parameter: {}={}", key, value);
+        }
+      }
+    }
 
     Ok(ProxyNode {
       name: node_name,
