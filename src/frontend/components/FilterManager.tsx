@@ -302,7 +302,7 @@ function FilterForm({ editingFilter, onSuccess, onCancel }: FilterFormProps) {
         group_type: "select",
       });
     }
-  }, [editingFilter]);
+  }, [editingFilter, form]);
 
   return (
     <form

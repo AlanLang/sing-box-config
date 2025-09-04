@@ -8,120 +8,120 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from './routes/__root'
-import { Route as TemplatesRouteImport } from './routes/templates'
-import { Route as SubscriptionsRouteImport } from './routes/subscriptions'
-import { Route as FiltersRouteImport } from './routes/filters'
-import { Route as ConfigsRouteImport } from './routes/configs'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as rootRouteImport } from "./routes/__root";
+import { Route as ConfigsRouteImport } from "./routes/configs";
+import { Route as FiltersRouteImport } from "./routes/filters";
+import { Route as IndexRouteImport } from "./routes/index";
+import { Route as SubscriptionsRouteImport } from "./routes/subscriptions";
+import { Route as TemplatesRouteImport } from "./routes/templates";
 
 const TemplatesRoute = TemplatesRouteImport.update({
-  id: '/templates',
-  path: '/templates',
+  id: "/templates",
+  path: "/templates",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const SubscriptionsRoute = SubscriptionsRouteImport.update({
-  id: '/subscriptions',
-  path: '/subscriptions',
+  id: "/subscriptions",
+  path: "/subscriptions",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const FiltersRoute = FiltersRouteImport.update({
-  id: '/filters',
-  path: '/filters',
+  id: "/filters",
+  path: "/filters",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const ConfigsRoute = ConfigsRouteImport.update({
-  id: '/configs',
-  path: '/configs',
+  id: "/configs",
+  path: "/configs",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+  id: "/",
+  path: "/",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/configs': typeof ConfigsRoute
-  '/filters': typeof FiltersRoute
-  '/subscriptions': typeof SubscriptionsRoute
-  '/templates': typeof TemplatesRoute
+  "/": typeof IndexRoute;
+  "/configs": typeof ConfigsRoute;
+  "/filters": typeof FiltersRoute;
+  "/subscriptions": typeof SubscriptionsRoute;
+  "/templates": typeof TemplatesRoute;
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/configs': typeof ConfigsRoute
-  '/filters': typeof FiltersRoute
-  '/subscriptions': typeof SubscriptionsRoute
-  '/templates': typeof TemplatesRoute
+  "/": typeof IndexRoute;
+  "/configs": typeof ConfigsRoute;
+  "/filters": typeof FiltersRoute;
+  "/subscriptions": typeof SubscriptionsRoute;
+  "/templates": typeof TemplatesRoute;
 }
 export interface FileRoutesById {
-  __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/configs': typeof ConfigsRoute
-  '/filters': typeof FiltersRoute
-  '/subscriptions': typeof SubscriptionsRoute
-  '/templates': typeof TemplatesRoute
+  __root__: typeof rootRouteImport;
+  "/": typeof IndexRoute;
+  "/configs": typeof ConfigsRoute;
+  "/filters": typeof FiltersRoute;
+  "/subscriptions": typeof SubscriptionsRoute;
+  "/templates": typeof TemplatesRoute;
 }
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/configs' | '/filters' | '/subscriptions' | '/templates'
-  fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/configs' | '/filters' | '/subscriptions' | '/templates'
+  fileRoutesByFullPath: FileRoutesByFullPath;
+  fullPaths: "/" | "/configs" | "/filters" | "/subscriptions" | "/templates";
+  fileRoutesByTo: FileRoutesByTo;
+  to: "/" | "/configs" | "/filters" | "/subscriptions" | "/templates";
   id:
-    | '__root__'
-    | '/'
-    | '/configs'
-    | '/filters'
-    | '/subscriptions'
-    | '/templates'
-  fileRoutesById: FileRoutesById
+    | "__root__"
+    | "/"
+    | "/configs"
+    | "/filters"
+    | "/subscriptions"
+    | "/templates";
+  fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  ConfigsRoute: typeof ConfigsRoute
-  FiltersRoute: typeof FiltersRoute
-  SubscriptionsRoute: typeof SubscriptionsRoute
-  TemplatesRoute: typeof TemplatesRoute
+  IndexRoute: typeof IndexRoute;
+  ConfigsRoute: typeof ConfigsRoute;
+  FiltersRoute: typeof FiltersRoute;
+  SubscriptionsRoute: typeof SubscriptionsRoute;
+  TemplatesRoute: typeof TemplatesRoute;
 }
 
-declare module '@tanstack/react-router' {
+declare module "@tanstack/react-router" {
   interface FileRoutesByPath {
-    '/templates': {
-      id: '/templates'
-      path: '/templates'
-      fullPath: '/templates'
-      preLoaderRoute: typeof TemplatesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/subscriptions': {
-      id: '/subscriptions'
-      path: '/subscriptions'
-      fullPath: '/subscriptions'
-      preLoaderRoute: typeof SubscriptionsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/filters': {
-      id: '/filters'
-      path: '/filters'
-      fullPath: '/filters'
-      preLoaderRoute: typeof FiltersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/configs': {
-      id: '/configs'
-      path: '/configs'
-      fullPath: '/configs'
-      preLoaderRoute: typeof ConfigsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
+    "/templates": {
+      id: "/templates";
+      path: "/templates";
+      fullPath: "/templates";
+      preLoaderRoute: typeof TemplatesRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/subscriptions": {
+      id: "/subscriptions";
+      path: "/subscriptions";
+      fullPath: "/subscriptions";
+      preLoaderRoute: typeof SubscriptionsRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/filters": {
+      id: "/filters";
+      path: "/filters";
+      fullPath: "/filters";
+      preLoaderRoute: typeof FiltersRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/configs": {
+      id: "/configs";
+      path: "/configs";
+      fullPath: "/configs";
+      preLoaderRoute: typeof ConfigsRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/": {
+      id: "/";
+      path: "/";
+      fullPath: "/";
+      preLoaderRoute: typeof IndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
   }
 }
 
@@ -131,7 +131,7 @@ const rootRouteChildren: RootRouteChildren = {
   FiltersRoute: FiltersRoute,
   SubscriptionsRoute: SubscriptionsRoute,
   TemplatesRoute: TemplatesRoute,
-}
+};
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>()
+  ._addFileTypes<FileRouteTypes>();

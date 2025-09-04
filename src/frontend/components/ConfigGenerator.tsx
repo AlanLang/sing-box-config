@@ -56,7 +56,6 @@ export function ConfigGenerator() {
   const [configs, setConfigs] = useState<GeneratedConfig[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingConfig, setEditingConfig] = useState<GeneratedConfig | null>(
     null,
   );
@@ -218,7 +217,6 @@ export function ConfigGenerator() {
               loadData();
             }}
             onCancel={closeDialog}
-            onError={setError}
           />
         </DialogContent>
       </Dialog>
@@ -255,8 +253,8 @@ export function ConfigGenerator() {
                 <div
                   key={config.id}
                   className={`relative border rounded-xl p-6 overflow-hidden transition-all ${
-                    config.disabled 
-                      ? "bg-gradient-to-br from-gray-50 to-gray-100 border-gray-300" 
+                    config.disabled
+                      ? "bg-gradient-to-br from-gray-50 to-gray-100 border-gray-300"
                       : "bg-gradient-to-br from-white to-gray-50 border-gray-200"
                   }`}
                 >
@@ -266,65 +264,95 @@ export function ConfigGenerator() {
                   {/* 头部区域 */}
                   <div className="relative">
                     <div className="mb-4">
-                      <h4 className={`text-lg font-semibold mb-1 ${
-                        config.disabled ? "text-gray-500" : "text-gray-900"
-                      }`}>
+                      <h4
+                        className={`text-lg font-semibold mb-1 ${
+                          config.disabled ? "text-gray-500" : "text-gray-900"
+                        }`}
+                      >
                         {config.name}
                       </h4>
-                      <div className={`w-12 h-1 rounded-full ${
-                        config.disabled 
-                          ? "bg-gray-400" 
-                          : "bg-gradient-to-r from-blue-500 to-purple-500"
-                      }`}></div>
+                      <div
+                        className={`w-12 h-1 rounded-full ${
+                          config.disabled
+                            ? "bg-gray-400"
+                            : "bg-gradient-to-r from-blue-500 to-purple-500"
+                        }`}
+                      ></div>
                     </div>
 
                     {/* 信息区域 */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                       {/* 模板信息 */}
-                      <div className={`flex items-center space-x-3 p-3 rounded-lg border ${
-                        config.disabled 
-                          ? "bg-gray-100/60 border-gray-200" 
-                          : "bg-white/60 border-gray-100"
-                      }`}>
-                        <div className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${
-                          config.disabled 
-                            ? "bg-gray-200" 
-                            : "bg-blue-100"
-                        }`}>
-                          <FileText size={14} className={config.disabled ? "text-gray-500" : "text-blue-600"} />
+                      <div
+                        className={`flex items-center space-x-3 p-3 rounded-lg border ${
+                          config.disabled
+                            ? "bg-gray-100/60 border-gray-200"
+                            : "bg-white/60 border-gray-100"
+                        }`}
+                      >
+                        <div
+                          className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${
+                            config.disabled ? "bg-gray-200" : "bg-blue-100"
+                          }`}
+                        >
+                          <FileText
+                            size={14}
+                            className={
+                              config.disabled
+                                ? "text-gray-500"
+                                : "text-blue-600"
+                            }
+                          />
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
                             模板
                           </p>
-                          <p className={`text-sm font-medium truncate ${
-                            config.disabled ? "text-gray-500" : "text-gray-900"
-                          }`}>
+                          <p
+                            className={`text-sm font-medium truncate ${
+                              config.disabled
+                                ? "text-gray-500"
+                                : "text-gray-900"
+                            }`}
+                          >
                             {template?.name || "未知模板"}
                           </p>
                         </div>
                       </div>
 
                       {/* 订阅信息 */}
-                      <div className={`flex items-center space-x-3 p-3 rounded-lg border ${
-                        config.disabled 
-                          ? "bg-gray-100/60 border-gray-200" 
-                          : "bg-white/60 border-gray-100"
-                      }`}>
-                        <div className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${
-                          config.disabled 
-                            ? "bg-gray-200" 
-                            : "bg-green-100"
-                        }`}>
-                          <Rss size={14} className={config.disabled ? "text-gray-500" : "text-green-600"} />
+                      <div
+                        className={`flex items-center space-x-3 p-3 rounded-lg border ${
+                          config.disabled
+                            ? "bg-gray-100/60 border-gray-200"
+                            : "bg-white/60 border-gray-100"
+                        }`}
+                      >
+                        <div
+                          className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${
+                            config.disabled ? "bg-gray-200" : "bg-green-100"
+                          }`}
+                        >
+                          <Rss
+                            size={14}
+                            className={
+                              config.disabled
+                                ? "text-gray-500"
+                                : "text-green-600"
+                            }
+                          />
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
                             订阅
                           </p>
-                          <p className={`text-sm font-medium truncate ${
-                            config.disabled ? "text-gray-500" : "text-gray-900"
-                          }`}>
+                          <p
+                            className={`text-sm font-medium truncate ${
+                              config.disabled
+                                ? "text-gray-500"
+                                : "text-gray-900"
+                            }`}
+                          >
                             {selectedSubs.length > 0
                               ? selectedSubs.map((s) => s.name).join(" / ")
                               : "无"}
@@ -333,17 +361,26 @@ export function ConfigGenerator() {
                       </div>
 
                       {/* 过滤器信息 */}
-                      <div className={`flex items-center space-x-3 p-3 rounded-lg border ${
-                        config.disabled 
-                          ? "bg-gray-100/60 border-gray-200" 
-                          : "bg-white/60 border-gray-100"
-                      }`}>
-                        <div className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${
-                          config.disabled 
-                            ? "bg-gray-200" 
-                            : "bg-purple-100"
-                        }`}>
-                          <Filter size={14} className={config.disabled ? "text-gray-500" : "text-purple-600"} />
+                      <div
+                        className={`flex items-center space-x-3 p-3 rounded-lg border ${
+                          config.disabled
+                            ? "bg-gray-100/60 border-gray-200"
+                            : "bg-white/60 border-gray-100"
+                        }`}
+                      >
+                        <div
+                          className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${
+                            config.disabled ? "bg-gray-200" : "bg-purple-100"
+                          }`}
+                        >
+                          <Filter
+                            size={14}
+                            className={
+                              config.disabled
+                                ? "text-gray-500"
+                                : "text-purple-600"
+                            }
+                          />
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
@@ -358,8 +395,8 @@ export function ConfigGenerator() {
                                     config.disabled
                                       ? "bg-gray-200 text-gray-600"
                                       : filter.group_type === "select"
-                                      ? "bg-blue-100 text-blue-700"
-                                      : "bg-green-100 text-green-700"
+                                        ? "bg-blue-100 text-blue-700"
+                                        : "bg-green-100 text-green-700"
                                   }`}
                                 >
                                   {filter.name}
@@ -380,9 +417,11 @@ export function ConfigGenerator() {
 
                     {/* 底部区域 */}
                     <div className="flex items-center justify-between">
-                      <div className={`flex items-center text-xs ${
-                        config.disabled ? "text-gray-500" : "text-gray-400"
-                      }`}>
+                      <div
+                        className={`flex items-center text-xs ${
+                          config.disabled ? "text-gray-500" : "text-gray-400"
+                        }`}
+                      >
                         <Calendar size={12} className="mr-1.5" />
                         <span>
                           创建于{" "}
@@ -402,6 +441,7 @@ export function ConfigGenerator() {
                       {/* 操作按钮 */}
                       <div className="flex items-center space-x-2">
                         <button
+                          type="button"
                           onClick={() =>
                             copyDownloadLink(config.id, config.download_token)
                           }
@@ -409,15 +449,15 @@ export function ConfigGenerator() {
                             config.disabled
                               ? "bg-gray-200 text-gray-500 cursor-not-allowed"
                               : copiedId === config.id
-                              ? "bg-green-500 text-white shadow-green-200"
-                              : "bg-white text-gray-600 hover:bg-gray-50 hover:shadow-md border border-gray-200"
+                                ? "bg-green-500 text-white shadow-green-200"
+                                : "bg-white text-gray-600 hover:bg-gray-50 hover:shadow-md border border-gray-200"
                           }`}
                           title={
                             config.disabled
                               ? "配置已禁用"
                               : copiedId === config.id
-                              ? "已复制链接!"
-                              : "复制下载链接"
+                                ? "已复制链接!"
+                                : "复制下载链接"
                           }
                           disabled={config.disabled}
                         >
@@ -537,7 +577,6 @@ interface ConfigFormProps {
   filters: FilterType[];
   onSuccess: () => void;
   onCancel: () => void;
-  onError: (error: string) => void;
 }
 
 function ConfigForm({
@@ -547,7 +586,6 @@ function ConfigForm({
   filters,
   onSuccess,
   onCancel,
-  onError,
 }: ConfigFormProps) {
   const form = useForm({
     defaultValues: {
@@ -591,7 +629,7 @@ function ConfigForm({
         filter_ids: [],
       });
     }
-  }, [editingConfig]);
+  }, [editingConfig, form]);
 
   return (
     <form

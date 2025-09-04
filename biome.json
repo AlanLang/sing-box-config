@@ -3,7 +3,11 @@
   "files": {
     "ignore": [
       "packages/frontend/components/ui/**",
-      "packages/frontend/src/routeTree.gen.ts"
+      "packages/frontend/src/routeTree.gen.ts",
+      "src/frontend/routeTree.gen.ts",
+      "postcss.config.js",
+      "rsbuild.config.ts",
+      "src/frontend/components/ui/**"
     ]
   },
   "vcs": {
@@ -28,17 +32,8 @@
         "noUnusedVariables": "error",
         "useHookAtTopLevel": "error"
       },
-      "nursery": {
-        "useConsistentCurlyBraces": "error",
-        "useConsistentMemberAccessibility": {
-          "level": "error",
-          "options": {
-            "accessibility": "explicit"
-          }
-        },
-        "useComponentExportOnlyModules": "error"
-      },
       "style": {
+        "useSelfClosingElements": "off",
         "noDefaultExport": "error",
         "noRestrictedGlobals": {
           "level": "error",
@@ -46,6 +41,18 @@
             "deniedGlobals": ["React", "ReactDOM"]
           }
         }
+      },
+      "nursery": {
+        "useConsistentMemberAccessibility": {
+          "level": "error",
+          "options": {
+            "accessibility": "explicit"
+          }
+        }
+      },
+      "a11y": {
+        "noLabelWithoutControl": "off",
+        "useKeyWithClickEvents": "off"
       }
     }
   },

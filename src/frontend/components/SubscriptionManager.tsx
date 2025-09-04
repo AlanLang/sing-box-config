@@ -172,9 +172,13 @@ export function SubscriptionManager() {
               <div className="relative">
                 <div className="mb-4">
                   {subscription.website ? (
-                    <h4 className="text-lg font-semibold text-blue-600 mb-1 hover:text-blue-800 cursor-pointer transition-colors"
-                        onClick={() => window.open(subscription.website, '_blank')}
-                        title="点击访问官网">
+                    <h4
+                      className="text-lg font-semibold text-blue-600 mb-1 hover:text-blue-800 cursor-pointer transition-colors"
+                      onClick={() =>
+                        window.open(subscription.website, "_blank")
+                      }
+                      title="点击访问官网"
+                    >
                       {subscription.name}
                     </h4>
                   ) : (
@@ -486,7 +490,7 @@ function SubscriptionForm({
         name="website"
         validators={{
           onChange: ({ value }) => {
-            if (value && value.trim()) {
+            if (value?.trim()) {
               try {
                 new URL(value);
               } catch {

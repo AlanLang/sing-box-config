@@ -318,7 +318,6 @@ export function TemplateManager() {
                 }, 100);
               }}
               onCancel={() => setCreateTemplateSheetOpen(false)}
-              onError={setError}
             />
           </div>
         </DrawerContent>
@@ -349,7 +348,6 @@ export function TemplateManager() {
                   }
                 }}
                 onCancel={() => setEditTemplateSheetOpen(false)}
-                onError={setError}
               />
             )}
           </div>
@@ -365,7 +363,6 @@ interface TemplateFormProps {
   templateConfig?: TemplateConfig;
   onSuccess: (templateId?: string) => void;
   onCancel: () => void;
-  onError: (error: string) => void;
 }
 
 function TemplateForm({
@@ -373,7 +370,6 @@ function TemplateForm({
   templateConfig,
   onSuccess,
   onCancel,
-  onError,
 }: TemplateFormProps) {
   const isEditing = !!(template && templateConfig);
   const [jsonValue, setJsonValue] = useState(
@@ -386,7 +382,7 @@ function TemplateForm({
       description: isEditing ? templateConfig.description : "",
     },
     onSubmit: async ({ value }) => {
-      let config;
+      let config: Record<string, unknown>;
       try {
         config = JSON.parse(jsonValue);
       } catch (err) {

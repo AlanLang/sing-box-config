@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ChangeEvent, useEffect, useState } from "react";
 
 interface SimpleJsonEditorProps {
   value: string;
@@ -37,7 +37,7 @@ export function SimpleJsonEditor({
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+  const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
     const newValue = e.target.value;
     onChange(newValue);
     validateJson(newValue);
@@ -50,7 +50,7 @@ export function SimpleJsonEditor({
         const formatted = JSON.stringify(parsed, null, 2);
         onChange(formatted);
       }
-    } catch (error) {
+    } catch (_error) {
       // 如果解析失败，不做任何操作
     }
   };
@@ -66,7 +66,7 @@ export function SimpleJsonEditor({
             >
               <div
                 className={`w-2 h-2 rounded-full ${isValid ? "bg-green-500" : "bg-red-500"}`}
-              ></div>
+              />
               <span>{isValid ? "JSON有效" : "格式错误"}</span>
             </div>
           </div>

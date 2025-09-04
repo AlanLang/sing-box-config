@@ -10,7 +10,7 @@ export interface Template {
 export interface TemplateConfig {
   name: string;
   description: string;
-  config: any;
+  config: Record<string, unknown>;
 }
 
 export interface Subscription {
@@ -36,7 +36,7 @@ export interface GeneratedConfig {
 export interface CreateTemplateRequest {
   name: string;
   description: string;
-  config: any;
+  config: Record<string, unknown>;
 }
 
 export interface CreateSubscriptionRequest {
@@ -96,59 +96,67 @@ class ApiService {
   }
 
   // Template APIs
-  async getTemplates(): Promise<{ templates: Template[] }> {
+  public async getTemplates(): Promise<{ templates: Template[] }> {
     return this.request("/templates");
   }
 
-  async getTemplate(id: string): Promise<TemplateConfig> {
+  public async getTemplate(id: string): Promise<TemplateConfig> {
     return this.request(`/templates/${id}`);
   }
 
-  async createTemplate(data: CreateTemplateRequest): Promise<{ id: string }> {
+  public async createTemplate(
+    data: CreateTemplateRequest,
+  ): Promise<{ id: string }> {
     return this.request("/templates", {
       method: "POST",
       body: JSON.stringify(data),
     });
   }
 
-  async updateTemplate(id: string, data: CreateTemplateRequest): Promise<void> {
+  public async updateTemplate(
+    id: string,
+    data: CreateTemplateRequest,
+  ): Promise<void> {
     return this.request(`/templates/${id}`, {
       method: "PUT",
       body: JSON.stringify(data),
     });
   }
 
-  async copyTemplate(id: string): Promise<{ id: string }> {
+  public async copyTemplate(id: string): Promise<{ id: string }> {
     return this.request(`/templates/${id}/copy`, {
       method: "POST",
     });
   }
 
-  async checkTemplateUsage(
+  public async checkTemplateUsage(
     id: string,
   ): Promise<{ is_used: boolean; using_configs: string[] }> {
     return this.request(`/templates/${id}/usage`);
   }
 
-  async deleteTemplate(id: string): Promise<void> {
-    const response = await this.request<any>(`/templates/${id}`, {
-      method: "DELETE",
-    });
+  public async deleteTemplate(id: string): Promise<void> {
+    const response = await this.request<Record<string, unknown>>(
+      `/templates/${id}`,
+      {
+        method: "DELETE",
+      },
+    );
 
     // 检查是否返回了错误信息（模板被使用）
     if (response && response.error === "template_in_use") {
-      throw new Error(response.message);
+      throw new Error(response.message as string);
     }
 
-    return response;
+    return response as undefined;
   }
 
   // Subscription APIs
-  async getSubscriptions(): Promise<{ subscriptions: Subscription[] }> {
+  public async getSubscriptions(): Promise<{ subscriptions: Subscription[] }> {
     return this.request("/subscriptions");
   }
 
-  async createSubscription(
+  public async createSubscription(
     data: CreateSubscriptionRequest,
   ): Promise<{ id: string }> {
     return this.request("/subscriptions", {
@@ -157,7 +165,7 @@ class ApiService {
     });
   }
 
-  async updateSubscription(
+  public async updateSubscription(
     id: string,
     data: UpdateSubscriptionRequest,
   ): Promise<void> {
@@ -167,76 +175,88 @@ class ApiService {
     });
   }
 
-  async refreshSubscription(id: string): Promise<any> {
+  public async refreshSubscription(
+    id: string,
+  ): Promise<Record<string, unknown>> {
     return this.request(`/subscriptions/${id}/refresh`, {
       method: "POST",
     });
   }
 
-  async deleteSubscription(id: string): Promise<void> {
+  public async deleteSubscription(id: string): Promise<void> {
     return this.request(`/subscriptions/${id}`, {
       method: "DELETE",
     });
   }
 
   // Config APIs
-  async getConfigs(): Promise<{ configs: GeneratedConfig[] }> {
+  public async getConfigs(): Promise<{ configs: GeneratedConfig[] }> {
     return this.request("/configs");
   }
 
-  async createConfig(data: CreateConfigRequest): Promise<{ id: string }> {
+  public async createConfig(
+    data: CreateConfigRequest,
+  ): Promise<{ id: string }> {
     return this.request("/configs", {
       method: "POST",
       body: JSON.stringify(data),
     });
   }
 
-  async updateConfig(id: string, data: CreateConfigRequest): Promise<void> {
+  public async updateConfig(
+    id: string,
+    data: CreateConfigRequest,
+  ): Promise<void> {
     return this.request(`/configs/${id}`, {
       method: "PUT",
       body: JSON.stringify(data),
     });
   }
 
-  async deleteConfig(id: string): Promise<void> {
+  public async deleteConfig(id: string): Promise<void> {
     return this.request(`/configs/${id}`, {
       method: "DELETE",
     });
   }
 
-  async toggleConfigStatus(id: string): Promise<void> {
+  public async toggleConfigStatus(id: string): Promise<void> {
     return this.request(`/configs/${id}/toggle`, {
       method: "POST",
     });
   }
 
   // Filter APIs
-  async getFilters(): Promise<{ filters: Filter[] }> {
+  public async getFilters(): Promise<{ filters: Filter[] }> {
     return this.request("/filters");
   }
 
-  async createFilter(data: CreateFilterRequest): Promise<{ id: string }> {
+  public async createFilter(
+    data: CreateFilterRequest,
+  ): Promise<{ id: string }> {
     return this.request("/filters", {
       method: "POST",
       body: JSON.stringify(data),
     });
   }
 
-  async updateFilter(id: string, data: CreateFilterRequest): Promise<void> {
+  public async updateFilter(
+    id: string,
+    data: CreateFilterRequest,
+  ): Promise<void> {
     return this.request(`/filters/${id}`, {
       method: "PUT",
       body: JSON.stringify(data),
     });
   }
 
-  async deleteFilter(id: string): Promise<void> {
+  public async deleteFilter(id: string): Promise<void> {
     return this.request(`/filters/${id}`, {
       method: "DELETE",
     });
   }
 
   // Download
-  getDownloadUrl(token: string): string {
+  public getDownloadUrl(token: string): string {
     return `/download/${token}`;
   }
 }
