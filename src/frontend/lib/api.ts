@@ -148,7 +148,7 @@ class ApiService {
       throw new Error(response.message as string);
     }
 
-    return response as undefined;
+    return;
   }
 
   // Subscription APIs
