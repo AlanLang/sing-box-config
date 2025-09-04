@@ -29,6 +29,7 @@ export interface GeneratedConfig {
   subscription_ids: string[];
   filter_ids?: string[];
   download_token: string;
+  disabled: boolean;
   created_at: string;
 }
 
@@ -200,6 +201,12 @@ class ApiService {
   async deleteConfig(id: string): Promise<void> {
     return this.request(`/configs/${id}`, {
       method: "DELETE",
+    });
+  }
+
+  async toggleConfigStatus(id: string): Promise<void> {
+    return this.request(`/configs/${id}/toggle`, {
+      method: "POST",
     });
   }
 

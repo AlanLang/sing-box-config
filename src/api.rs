@@ -49,6 +49,7 @@ pub fn create_api_routes() -> Router<AppState> {
     // Config routes
     .route("/configs", get(get_configs).post(create_config))
     .route("/configs/{id}", get(get_config).put(update_config).delete(delete_config))
+    .route("/configs/{id}/toggle", post(toggle_config_status))
     // Filter routes
     .route("/filters", get(get_filters).post(create_filter))
     .route("/filters/{id}", put(update_filter).delete(delete_filter))
@@ -467,6 +468,14 @@ pub async fn download_config(
     None => return Err(StatusCode::NOT_FOUND),
   };
 
+  // 检查配置是否已禁用
+  if config.disabled {
+    return Ok(Json(serde_json::json!({
+      "error": "config_disabled",
+      "message": "该配置已禁用，无法访问"
+    })));
+  }
+
   // 直接生成配置
   let filter_ids = config.filter_ids.as_deref().unwrap_or(&[]);
   match state
@@ -514,6 +523,17 @@ async fn delete_filter(
 ) -> Result<Json<serde_json::Value>, StatusCode> {
   match state.storage.delete_filter(&id).await {
     Ok(_) => Ok(Json(serde_json::json!({"message": "Filter deleted successfully"}))),
+    Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+  }
+}
+
+// Config toggle handler
+async fn toggle_config_status(
+  State(state): State<AppState>,
+  Path(id): Path<String>,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+  match state.storage.toggle_config_status(&id).await {
+    Ok(_) => Ok(Json(serde_json::json!({"message": "Config status toggled successfully"}))),
     Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
   }
 }

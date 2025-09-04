@@ -269,12 +269,25 @@ impl Storage {
       subscription_ids: req.subscription_ids,
       filter_ids: req.filter_ids,
       download_token: download_token.clone(),
+      disabled: false,
       created_at: Utc::now(),
     };
     index.configs.push(config);
     self.save_configs(&index).await?;
 
     Ok(id)
+  }
+
+  pub async fn toggle_config_status(&self, config_id: &str) -> Result<()> {
+    let mut index = self.get_configs().await?;
+    
+    if let Some(config) = index.configs.iter_mut().find(|c| c.id == config_id) {
+      config.disabled = !config.disabled;
+      self.save_configs(&index).await?;
+      Ok(())
+    } else {
+      Err(anyhow::anyhow!("Config not found"))
+    }
   }
 
 

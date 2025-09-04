@@ -1,5 +1,6 @@
 import { useForm } from "@tanstack/react-form";
 import {
+  Ban,
   Calendar,
   Check,
   Copy,
@@ -7,6 +8,7 @@ import {
   Edit,
   FileText,
   Filter,
+  Play,
   Rss,
   Trash2,
 } from "lucide-react";
@@ -145,6 +147,16 @@ export function ConfigGenerator() {
     setDeleteDialogConfig(config);
   };
 
+  const handleToggleConfig = async (config: GeneratedConfig) => {
+    try {
+      await api.toggleConfigStatus(config.id);
+      await loadData();
+    } catch (err) {
+      setError("切换配置状态失败");
+      console.error(err);
+    }
+  };
+
   const confirmDeleteConfig = async () => {
     if (!deleteDialogConfig) return;
 
@@ -218,180 +230,277 @@ export function ConfigGenerator() {
             暂无配置，请创建第一个配置
           </div>
         ) : (
-          configs.map((config) => {
-            const template = templates.find((t) => t.id === config.template_id);
-            const selectedSubs = subscriptions.filter((s) =>
-              config.subscription_ids.includes(s.id),
-            );
-            const selectedFilters = filters.filter((f) =>
-              config.filter_ids?.includes(f.id),
-            );
+          configs
+            .sort((a, b) => {
+              if (a.disabled !== b.disabled) {
+                return a.disabled ? 1 : -1;
+              }
+              return (
+                new Date(b.created_at).getTime() -
+                new Date(a.created_at).getTime()
+              );
+            })
+            .map((config) => {
+              const template = templates.find(
+                (t) => t.id === config.template_id,
+              );
+              const selectedSubs = subscriptions.filter((s) =>
+                config.subscription_ids.includes(s.id),
+              );
+              const selectedFilters = filters.filter((f) =>
+                config.filter_ids?.includes(f.id),
+              );
 
-            return (
-              <div
-                key={config.id}
-                className="relative bg-gradient-to-br from-white to-gray-50 border border-gray-200 rounded-xl p-6 overflow-hidden"
-              >
-                {/* 背景装饰 */}
-                <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-50 to-transparent rounded-full -translate-y-16 translate-x-16 opacity-50"></div>
+              return (
+                <div
+                  key={config.id}
+                  className={`relative border rounded-xl p-6 overflow-hidden transition-all ${
+                    config.disabled 
+                      ? "bg-gradient-to-br from-gray-50 to-gray-100 border-gray-300" 
+                      : "bg-gradient-to-br from-white to-gray-50 border-gray-200"
+                  }`}
+                >
+                  {/* 背景装饰 */}
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-50 to-transparent rounded-full -translate-y-16 translate-x-16 opacity-50"></div>
 
-                {/* 头部区域 */}
-                <div className="relative">
-                  <div className="mb-4">
-                    <h4 className="text-lg font-semibold text-gray-900 mb-1">
-                      {config.name}
-                    </h4>
-                    <div className="w-12 h-1 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full"></div>
-                  </div>
-
-                  {/* 信息区域 */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                    {/* 模板信息 */}
-                    <div className="flex items-center space-x-3 p-3 bg-white/60 rounded-lg border border-gray-100">
-                      <div className="flex-shrink-0 w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                        <FileText size={14} className="text-blue-600" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                          模板
-                        </p>
-                        <p className="text-sm font-medium text-gray-900 truncate">
-                          {template?.name || "未知模板"}
-                        </p>
-                      </div>
+                  {/* 头部区域 */}
+                  <div className="relative">
+                    <div className="mb-4">
+                      <h4 className={`text-lg font-semibold mb-1 ${
+                        config.disabled ? "text-gray-500" : "text-gray-900"
+                      }`}>
+                        {config.name}
+                      </h4>
+                      <div className={`w-12 h-1 rounded-full ${
+                        config.disabled 
+                          ? "bg-gray-400" 
+                          : "bg-gradient-to-r from-blue-500 to-purple-500"
+                      }`}></div>
                     </div>
 
-                    {/* 订阅信息 */}
-                    <div className="flex items-center space-x-3 p-3 bg-white/60 rounded-lg border border-gray-100">
-                      <div className="flex-shrink-0 w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
-                        <Rss size={14} className="text-green-600" />
+                    {/* 信息区域 */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                      {/* 模板信息 */}
+                      <div className={`flex items-center space-x-3 p-3 rounded-lg border ${
+                        config.disabled 
+                          ? "bg-gray-100/60 border-gray-200" 
+                          : "bg-white/60 border-gray-100"
+                      }`}>
+                        <div className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${
+                          config.disabled 
+                            ? "bg-gray-200" 
+                            : "bg-blue-100"
+                        }`}>
+                          <FileText size={14} className={config.disabled ? "text-gray-500" : "text-blue-600"} />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                            模板
+                          </p>
+                          <p className={`text-sm font-medium truncate ${
+                            config.disabled ? "text-gray-500" : "text-gray-900"
+                          }`}>
+                            {template?.name || "未知模板"}
+                          </p>
+                        </div>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                          订阅
-                        </p>
-                        <p className="text-sm font-medium text-gray-900 truncate">
-                          {selectedSubs.length > 0
-                            ? selectedSubs.map((s) => s.name).join(" / ")
-                            : "无"}
-                        </p>
-                      </div>
-                    </div>
 
-                    {/* 过滤器信息 */}
-                    <div className="flex items-center space-x-3 p-3 bg-white/60 rounded-lg border border-gray-100">
-                      <div className="flex-shrink-0 w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
-                        <Filter size={14} className="text-purple-600" />
+                      {/* 订阅信息 */}
+                      <div className={`flex items-center space-x-3 p-3 rounded-lg border ${
+                        config.disabled 
+                          ? "bg-gray-100/60 border-gray-200" 
+                          : "bg-white/60 border-gray-100"
+                      }`}>
+                        <div className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${
+                          config.disabled 
+                            ? "bg-gray-200" 
+                            : "bg-green-100"
+                        }`}>
+                          <Rss size={14} className={config.disabled ? "text-gray-500" : "text-green-600"} />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                            订阅
+                          </p>
+                          <p className={`text-sm font-medium truncate ${
+                            config.disabled ? "text-gray-500" : "text-gray-900"
+                          }`}>
+                            {selectedSubs.length > 0
+                              ? selectedSubs.map((s) => s.name).join(" / ")
+                              : "无"}
+                          </p>
+                        </div>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                          过滤器
-                        </p>
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          {selectedFilters.length > 0 ? (
-                            selectedFilters.map((filter) => (
-                              <span
-                                key={filter.id}
-                                className={`inline-flex items-center px-2 py-1 text-xs font-medium rounded-full ${
-                                  filter.group_type === "select"
-                                    ? "bg-blue-100 text-blue-700"
-                                    : "bg-green-100 text-green-700"
-                                }`}
-                              >
-                                {filter.name}
-                                <span className="ml-1 text-xs opacity-75">
-                                  ({filter.group_type.toUpperCase()})
+
+                      {/* 过滤器信息 */}
+                      <div className={`flex items-center space-x-3 p-3 rounded-lg border ${
+                        config.disabled 
+                          ? "bg-gray-100/60 border-gray-200" 
+                          : "bg-white/60 border-gray-100"
+                      }`}>
+                        <div className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${
+                          config.disabled 
+                            ? "bg-gray-200" 
+                            : "bg-purple-100"
+                        }`}>
+                          <Filter size={14} className={config.disabled ? "text-gray-500" : "text-purple-600"} />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                            过滤器
+                          </p>
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {selectedFilters.length > 0 ? (
+                              selectedFilters.map((filter) => (
+                                <span
+                                  key={filter.id}
+                                  className={`inline-flex items-center px-2 py-1 text-xs font-medium rounded-full ${
+                                    config.disabled
+                                      ? "bg-gray-200 text-gray-600"
+                                      : filter.group_type === "select"
+                                      ? "bg-blue-100 text-blue-700"
+                                      : "bg-green-100 text-green-700"
+                                  }`}
+                                >
+                                  {filter.name}
+                                  <span className="ml-1 text-xs opacity-75">
+                                    ({filter.group_type.toUpperCase()})
+                                  </span>
                                 </span>
+                              ))
+                            ) : (
+                              <span className="text-sm font-medium text-gray-500">
+                                无过滤器
                               </span>
-                            ))
-                          ) : (
-                            <span className="text-sm font-medium text-gray-500">
-                              无过滤器
-                            </span>
-                          )}
+                            )}
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* 底部区域 */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center text-xs text-gray-400">
-                      <Calendar size={12} className="mr-1.5" />
-                      <span>
-                        创建于{" "}
-                        {new Date(config.created_at).toLocaleDateString(
-                          "zh-CN",
-                          {
-                            year: "numeric",
-                            month: "short",
-                            day: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          },
-                        )}
-                      </span>
-                    </div>
+                    {/* 底部区域 */}
+                    <div className="flex items-center justify-between">
+                      <div className={`flex items-center text-xs ${
+                        config.disabled ? "text-gray-500" : "text-gray-400"
+                      }`}>
+                        <Calendar size={12} className="mr-1.5" />
+                        <span>
+                          创建于{" "}
+                          {new Date(config.created_at).toLocaleDateString(
+                            "zh-CN",
+                            {
+                              year: "numeric",
+                              month: "short",
+                              day: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            },
+                          )}
+                        </span>
+                      </div>
 
-                    {/* 操作按钮 */}
-                    <div className="flex items-center space-x-2">
-                      <button
-                        onClick={() =>
-                          copyDownloadLink(config.id, config.download_token)
-                        }
-                        className={`p-2.5 rounded-xl transition-all duration-200 flex items-center justify-center shadow-sm ${
-                          copiedId === config.id
-                            ? "bg-green-500 text-white shadow-green-200"
-                            : "bg-white text-gray-600 hover:bg-gray-50 hover:shadow-md border border-gray-200"
-                        }`}
-                        title={
-                          copiedId === config.id
-                            ? "已复制链接!"
-                            : "复制下载链接"
-                        }
-                      >
-                        {copiedId === config.id ? (
-                          <Check size={16} />
-                        ) : (
-                          <Copy size={16} />
-                        )}
-                      </button>
+                      {/* 操作按钮 */}
+                      <div className="flex items-center space-x-2">
+                        <button
+                          onClick={() =>
+                            copyDownloadLink(config.id, config.download_token)
+                          }
+                          className={`p-2.5 rounded-xl transition-all duration-200 flex items-center justify-center shadow-sm ${
+                            config.disabled
+                              ? "bg-gray-200 text-gray-500 cursor-not-allowed"
+                              : copiedId === config.id
+                              ? "bg-green-500 text-white shadow-green-200"
+                              : "bg-white text-gray-600 hover:bg-gray-50 hover:shadow-md border border-gray-200"
+                          }`}
+                          title={
+                            config.disabled
+                              ? "配置已禁用"
+                              : copiedId === config.id
+                              ? "已复制链接!"
+                              : "复制下载链接"
+                          }
+                          disabled={config.disabled}
+                        >
+                          {copiedId === config.id ? (
+                            <Check size={16} />
+                          ) : (
+                            <Copy size={16} />
+                          )}
+                        </button>
 
-                      <a
-                        href={api.getDownloadUrl(config.download_token)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-2.5 bg-blue-500 text-white rounded-xl hover:bg-blue-600 transition-all duration-200 flex items-center justify-center shadow-sm hover:shadow-md"
-                        title="下载配置"
-                      >
-                        <Download size={16} />
-                      </a>
+                        <a
+                          href={
+                            config.disabled
+                              ? "#"
+                              : api.getDownloadUrl(config.download_token)
+                          }
+                          target={config.disabled ? undefined : "_blank"}
+                          rel={
+                            config.disabled ? undefined : "noopener noreferrer"
+                          }
+                          className={`p-2.5 rounded-xl transition-all duration-200 flex items-center justify-center shadow-sm ${
+                            config.disabled
+                              ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                              : "bg-blue-500 text-white hover:bg-blue-600 hover:shadow-md"
+                          }`}
+                          title={config.disabled ? "配置已禁用" : "下载配置"}
+                          onClick={
+                            config.disabled
+                              ? (e) => e.preventDefault()
+                              : undefined
+                          }
+                        >
+                          <Download size={16} />
+                        </a>
 
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => openEditDialog(config)}
-                        className="p-2.5 bg-gray-50 text-gray-600 hover:bg-gray-100"
-                        title="编辑配置"
-                      >
-                        <Edit size={16} />
-                      </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleToggleConfig(config)}
+                          className={`p-2.5 transition-all duration-200 ${
+                            config.disabled
+                              ? "bg-green-50 text-green-500 hover:bg-green-100"
+                              : "bg-orange-50 text-orange-500 hover:bg-orange-100"
+                          }`}
+                          title={config.disabled ? "启用配置" : "禁用配置"}
+                        >
+                          {config.disabled ? (
+                            <Play size={16} />
+                          ) : (
+                            <Ban size={16} />
+                          )}
+                        </Button>
 
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleDeleteConfig(config)}
-                        className="p-2.5 bg-red-50 text-red-500 hover:bg-red-100"
-                        title="删除配置"
-                      >
-                        <Trash2 size={16} />
-                      </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => openEditDialog(config)}
+                          className={`p-2.5 transition-all duration-200 ${
+                            config.disabled
+                              ? "bg-gray-200 text-gray-500 cursor-not-allowed"
+                              : "bg-gray-50 text-gray-600 hover:bg-gray-100"
+                          }`}
+                          title={config.disabled ? "配置已禁用" : "编辑配置"}
+                          disabled={config.disabled}
+                        >
+                          <Edit size={16} />
+                        </Button>
+
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDeleteConfig(config)}
+                          className="p-2.5 bg-red-50 text-red-500 hover:bg-red-100"
+                          title="删除配置"
+                        >
+                          <Trash2 size={16} />
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            );
-          })
+              );
+            })
         )}
       </div>
 

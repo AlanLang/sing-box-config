@@ -66,6 +66,8 @@ pub struct GeneratedConfig {
   pub subscription_ids: Vec<String>,
   pub filter_ids: Option<Vec<String>>,
   pub download_token: String,
+  #[serde(default)]
+  pub disabled: bool,
   pub created_at: DateTime<Utc>,
 }
 
