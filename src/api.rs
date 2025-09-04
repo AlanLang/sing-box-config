@@ -7,7 +7,7 @@ use axum::{
   extract::{Path, State},
   http::StatusCode,
   response::Json,
-  routing::{delete, get, post, put},
+  routing::{get, post, put},
 };
 use std::sync::Arc;
 
@@ -43,12 +43,17 @@ pub fn create_api_routes() -> Router<AppState> {
     )
     .route(
       "/subscriptions/{id}",
-      get(get_subscription).put(update_subscription).delete(delete_subscription),
+      get(get_subscription)
+        .put(update_subscription)
+        .delete(delete_subscription),
     )
     .route("/subscriptions/{id}/refresh", post(refresh_subscription))
     // Config routes
     .route("/configs", get(get_configs).post(create_config))
-    .route("/configs/{id}", get(get_config).put(update_config).delete(delete_config))
+    .route(
+      "/configs/{id}",
+      get(get_config).put(update_config).delete(delete_config),
+    )
     .route("/configs/{id}/toggle", post(toggle_config_status))
     // Filter routes
     .route("/filters", get(get_filters).post(create_filter))
@@ -120,7 +125,9 @@ async fn update_template(
     return Err(StatusCode::NOT_FOUND);
   }
 
-  Ok(Json(serde_json::json!({"message": "Template updated successfully"})))
+  Ok(Json(
+    serde_json::json!({"message": "Template updated successfully"}),
+  ))
 }
 
 async fn copy_template(
@@ -142,19 +149,19 @@ async fn check_template_usage(
     Ok(index) => index,
     Err(_) => return Err(StatusCode::INTERNAL_SERVER_ERROR),
   };
-  
+
   // 查找是否有配置在使用这个模板
   let using_configs: Vec<&GeneratedConfig> = configs_index
     .configs
     .iter()
     .filter(|config| config.template_id == id)
     .collect();
-    
+
   let config_names: Vec<String> = using_configs
     .iter()
     .map(|config| config.name.clone())
     .collect();
-    
+
   Ok(Json(serde_json::json!({
     "is_used": !using_configs.is_empty(),
     "using_configs": config_names
@@ -282,7 +289,9 @@ async fn update_subscription(
   Json(req): Json<UpdateSubscriptionRequest>,
 ) -> Result<Json<serde_json::Value>, StatusCode> {
   match state.storage.update_subscription(&id, req).await {
-    Ok(_) => Ok(Json(serde_json::json!({"message": "Subscription updated successfully"}))),
+    Ok(_) => Ok(Json(
+      serde_json::json!({"message": "Subscription updated successfully"}),
+    )),
     Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
   }
 }
@@ -308,7 +317,11 @@ async fn refresh_subscription(
   {
     Ok(cache) => Ok(Json(cache)),
     Err(e) => {
-      log::error!("Failed to refresh subscription {}: {:?}", subscription.name, e);
+      log::error!(
+        "Failed to refresh subscription {}: {:?}",
+        subscription.name,
+        e
+      );
       Err(StatusCode::INTERNAL_SERVER_ERROR)
     }
   }
@@ -416,7 +429,9 @@ async fn update_config(
       return Err(StatusCode::INTERNAL_SERVER_ERROR);
     }
 
-    Ok(Json(serde_json::json!({"message": "Config updated successfully"})))
+    Ok(Json(
+      serde_json::json!({"message": "Config updated successfully"}),
+    ))
   } else {
     Err(StatusCode::NOT_FOUND)
   }
@@ -512,7 +527,9 @@ async fn update_filter(
   Json(req): Json<CreateFilterRequest>,
 ) -> Result<Json<serde_json::Value>, StatusCode> {
   match state.storage.update_filter(&id, req).await {
-    Ok(_) => Ok(Json(serde_json::json!({"message": "Filter updated successfully"}))),
+    Ok(_) => Ok(Json(
+      serde_json::json!({"message": "Filter updated successfully"}),
+    )),
     Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
   }
 }
@@ -522,7 +539,9 @@ async fn delete_filter(
   Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>, StatusCode> {
   match state.storage.delete_filter(&id).await {
-    Ok(_) => Ok(Json(serde_json::json!({"message": "Filter deleted successfully"}))),
+    Ok(_) => Ok(Json(
+      serde_json::json!({"message": "Filter deleted successfully"}),
+    )),
     Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
   }
 }
@@ -533,7 +552,9 @@ async fn toggle_config_status(
   Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>, StatusCode> {
   match state.storage.toggle_config_status(&id).await {
-    Ok(_) => Ok(Json(serde_json::json!({"message": "Config status toggled successfully"}))),
+    Ok(_) => Ok(Json(
+      serde_json::json!({"message": "Config status toggled successfully"}),
+    )),
     Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
   }
 }

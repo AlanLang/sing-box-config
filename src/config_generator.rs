@@ -12,14 +12,6 @@ impl ConfigGenerator {
     Self { storage }
   }
 
-  pub async fn generate_config(
-    &self,
-    template_id: &str,
-    subscription_ids: &[String],
-  ) -> Result<Value> {
-    self.generate_config_with_filters(template_id, subscription_ids, &[]).await
-  }
-
   pub async fn generate_config_with_filters(
     &self,
     template_id: &str,
@@ -101,7 +93,7 @@ impl ConfigGenerator {
     for filter in filters {
       // 收集所有订阅中匹配过滤器的节点
       let mut filtered_nodes = Vec::new();
-      
+
       for (_, nodes) in subscription_groups {
         for node in nodes {
           if self.node_matches_filter(node, filter) {
@@ -109,14 +101,14 @@ impl ConfigGenerator {
           }
         }
       }
-      
+
       if !filtered_nodes.is_empty() {
         // 创建过滤器组的 outbound 列表（节点标签）
         let filter_outbounds: Vec<Value> = filtered_nodes
           .iter()
           .map(|node| Value::String(node.name.clone()))
           .collect();
-        
+
         // 根据过滤器类型创建不同的组
         let filter_group = match filter.group_type {
           FilterGroupType::Select => {
@@ -126,7 +118,7 @@ impl ConfigGenerator {
               "outbounds": filter_outbounds,
               "interrupt_exist_connections": true
             })
-          },
+          }
           FilterGroupType::UrlTest => {
             serde_json::json!({
               "type": "urltest",
@@ -138,7 +130,7 @@ impl ConfigGenerator {
             })
           }
         };
-        
+
         new_outbounds.push(filter_group);
         filter_group_names.push(filter.name.clone());
       }
@@ -198,17 +190,17 @@ impl ConfigGenerator {
     // 9. 重新构建outbounds数组：过滤器组 + 原有内容 + 订阅组和节点
     let original_outbounds = outbounds.clone();
     outbounds.clear();
-    
+
     // 首先添加过滤器组
     for (i, outbound) in new_outbounds.iter().enumerate() {
       if i < filter_group_names.len() {
         outbounds.push(outbound.clone());
       }
     }
-    
+
     // 然后添加原有的outbounds
     outbounds.extend(original_outbounds);
-    
+
     // 最后添加订阅组和节点
     for (i, outbound) in new_outbounds.iter().enumerate() {
       if i >= filter_group_names.len() {
@@ -223,11 +215,10 @@ impl ConfigGenerator {
   fn node_matches_filter(&self, node: &ProxyNode, filter: &Filter) -> bool {
     let keywords: Vec<&str> = filter.filter_pattern.split('|').collect();
     let node_name_lower = node.name.to_lowercase();
-    
-    // 检查节点名称是否包含任意一个关键字（不区分大小写）
-    keywords.iter().any(|keyword| {
-      node_name_lower.contains(&keyword.to_lowercase())
-    })
-  }
 
+    // 检查节点名称是否包含任意一个关键字（不区分大小写）
+    keywords
+      .iter()
+      .any(|keyword| node_name_lower.contains(&keyword.to_lowercase()))
+  }
 }
