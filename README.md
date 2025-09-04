@@ -52,12 +52,14 @@ sing-box-config/
 ### 安装依赖
 
 ```bash
-# 安装前端依赖
+# 安装前端依赖（自动设置 Git hooks）
 bun install
 
 # 构建前端
 bun run build
 ```
+
+**注意**: `bun install` 会自动通过 husky 设置 Git pre-commit hooks，确保代码提交前的质量检查。
 
 ### 运行项目
 
@@ -164,11 +166,24 @@ cargo run
 
 ## 开发
 
+### 代码质量
+
+项目配置了自动化的代码质量检查，在每次 `git commit` 前会自动运行：
+- **Biome**: 前端代码格式化和 lint 检查
+- **TypeScript**: 类型检查
+- **Cargo**: Rust 代码编译检查
+
+只有所有检查通过才能成功提交代码。
+
 ### 后端开发
 
 ```bash
 # 运行后端（自动重启）
 cargo watch -x run
+
+# 手动检查 Rust 代码
+cargo check
+cargo fmt
 ```
 
 ### 前端开发
@@ -176,6 +191,10 @@ cargo watch -x run
 ```bash
 # 开发模式（热重载）
 bun run dev
+
+# 手动检查前端代码
+bun run check
+bun run format
 ```
 
 ### 添加 UI 组件
