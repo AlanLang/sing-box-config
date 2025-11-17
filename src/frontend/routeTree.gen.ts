@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TemplatesRouteImport } from './routes/templates'
 import { Route as SubscriptionsRouteImport } from './routes/subscriptions'
+import { Route as RulesRouteImport } from './routes/rules'
 import { Route as FiltersRouteImport } from './routes/filters'
 import { Route as ConfigsRouteImport } from './routes/configs'
 import { Route as IndexRouteImport } from './routes/index'
@@ -23,6 +24,11 @@ const TemplatesRoute = TemplatesRouteImport.update({
 const SubscriptionsRoute = SubscriptionsRouteImport.update({
   id: '/subscriptions',
   path: '/subscriptions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RulesRoute = RulesRouteImport.update({
+  id: '/rules',
+  path: '/rules',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FiltersRoute = FiltersRouteImport.update({
@@ -45,6 +51,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/configs': typeof ConfigsRoute
   '/filters': typeof FiltersRoute
+  '/rules': typeof RulesRoute
   '/subscriptions': typeof SubscriptionsRoute
   '/templates': typeof TemplatesRoute
 }
@@ -52,6 +59,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/configs': typeof ConfigsRoute
   '/filters': typeof FiltersRoute
+  '/rules': typeof RulesRoute
   '/subscriptions': typeof SubscriptionsRoute
   '/templates': typeof TemplatesRoute
 }
@@ -60,19 +68,27 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/configs': typeof ConfigsRoute
   '/filters': typeof FiltersRoute
+  '/rules': typeof RulesRoute
   '/subscriptions': typeof SubscriptionsRoute
   '/templates': typeof TemplatesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/configs' | '/filters' | '/subscriptions' | '/templates'
+  fullPaths:
+    | '/'
+    | '/configs'
+    | '/filters'
+    | '/rules'
+    | '/subscriptions'
+    | '/templates'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/configs' | '/filters' | '/subscriptions' | '/templates'
+  to: '/' | '/configs' | '/filters' | '/rules' | '/subscriptions' | '/templates'
   id:
     | '__root__'
     | '/'
     | '/configs'
     | '/filters'
+    | '/rules'
     | '/subscriptions'
     | '/templates'
   fileRoutesById: FileRoutesById
@@ -81,6 +97,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ConfigsRoute: typeof ConfigsRoute
   FiltersRoute: typeof FiltersRoute
+  RulesRoute: typeof RulesRoute
   SubscriptionsRoute: typeof SubscriptionsRoute
   TemplatesRoute: typeof TemplatesRoute
 }
@@ -99,6 +116,13 @@ declare module '@tanstack/react-router' {
       path: '/subscriptions'
       fullPath: '/subscriptions'
       preLoaderRoute: typeof SubscriptionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rules': {
+      id: '/rules'
+      path: '/rules'
+      fullPath: '/rules'
+      preLoaderRoute: typeof RulesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/filters': {
@@ -129,6 +153,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ConfigsRoute: ConfigsRoute,
   FiltersRoute: FiltersRoute,
+  RulesRoute: RulesRoute,
   SubscriptionsRoute: SubscriptionsRoute,
   TemplatesRoute: TemplatesRoute,
 }

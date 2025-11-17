@@ -23,6 +23,7 @@ impl Storage {
       format!("{}/configs/generated", self.data_dir),
       format!("{}/downloads", self.data_dir),
       format!("{}/filters", self.data_dir),
+      format!("{}/rules", self.data_dir),
     ];
 
     for path in &paths {
@@ -34,6 +35,7 @@ impl Storage {
     self.ensure_subscriptions_index().await?;
     self.ensure_configs_index().await?;
     self.ensure_filters_index().await?;
+    self.ensure_rule_sets_index().await?;
 
     Ok(())
   }
@@ -123,17 +125,17 @@ impl Storage {
   pub async fn copy_template(&self, template_id: &str) -> Result<String> {
     // 获取原模板的配置
     let original_config = self.get_template_config(template_id).await?;
-    
+
     // 创建新的模板名称（原名称 + "-复制"）
     let new_name = format!("{}-复制", original_config.name);
-    
+
     // 创建新模板
     let req = CreateTemplateRequest {
       name: new_name,
       description: original_config.description,
       config: original_config.config,
     };
-    
+
     self.create_template(req).await
   }
 
@@ -186,14 +188,14 @@ impl Storage {
 
   pub async fn update_subscription(&self, id: &str, req: UpdateSubscriptionRequest) -> Result<()> {
     let mut index = self.get_subscriptions().await?;
-    
+
     if let Some(subscription) = index.subscriptions.iter_mut().find(|s| s.id == id) {
       subscription.name = req.name;
       subscription.url = req.url;
       subscription.website = req.website;
       // 如果URL改变了，清除最后更新时间，强制用户重新刷新
       subscription.last_updated = None;
-      
+
       self.save_subscriptions(&index).await?;
       Ok(())
     } else {
@@ -268,6 +270,7 @@ impl Storage {
       template_id: req.template_id,
       subscription_ids: req.subscription_ids,
       filter_ids: req.filter_ids,
+      rule_set_ids: req.rule_set_ids,
       download_token: download_token.clone(),
       disabled: false,
       created_at: Utc::now(),
@@ -280,7 +283,7 @@ impl Storage {
 
   pub async fn toggle_config_status(&self, config_id: &str) -> Result<()> {
     let mut index = self.get_configs().await?;
-    
+
     if let Some(config) = index.configs.iter_mut().find(|c| c.id == config_id) {
       config.disabled = !config.disabled;
       self.save_configs(&index).await?;
@@ -289,7 +292,6 @@ impl Storage {
       Err(anyhow::anyhow!("Config not found"))
     }
   }
-
 
   // Filter operations
   pub async fn ensure_filters_index(&self) -> Result<()> {
@@ -337,13 +339,13 @@ impl Storage {
 
   pub async fn update_filter(&self, id: &str, req: CreateFilterRequest) -> Result<()> {
     let mut index = self.get_filters().await?;
-    
+
     if let Some(filter) = index.filters.iter_mut().find(|f| f.id == id) {
       filter.name = req.name;
       filter.filter_pattern = req.filter_pattern;
       filter.group_type = req.group_type;
       // 保持原有的 created_at 时间
-      
+
       self.save_filters(&index).await?;
       Ok(())
     } else {
@@ -355,6 +357,82 @@ impl Storage {
     let mut index = self.get_filters().await?;
     index.filters.retain(|f| f.id != id);
     self.save_filters(&index).await?;
+    Ok(())
+  }
+
+  // Rule set operations
+  pub async fn ensure_rule_sets_index(&self) -> Result<()> {
+    let path = format!("{}/rules/rules.json", self.data_dir);
+    if !Path::new(&path).exists() {
+      let index = RuleSetsIndex { rule_sets: vec![] };
+      let content = serde_json::to_string_pretty(&index)?;
+      fs::write(&path, content).await?;
+    }
+    Ok(())
+  }
+
+  pub async fn get_rule_sets(&self) -> Result<RuleSetsIndex> {
+    let path = format!("{}/rules/rules.json", self.data_dir);
+    let content = fs::read_to_string(&path)
+      .await
+      .context("Failed to read rule sets index")?;
+    let index: RuleSetsIndex = serde_json::from_str(&content)?;
+    Ok(index)
+  }
+
+  pub async fn save_rule_sets(&self, rules: &RuleSetsIndex) -> Result<()> {
+    let path = format!("{}/rules/rules.json", self.data_dir);
+    let content = serde_json::to_string_pretty(rules)?;
+    fs::write(&path, content).await?;
+    Ok(())
+  }
+
+  pub async fn create_rule_set(&self, req: CreateRuleSetRequest) -> Result<String> {
+    let id = Uuid::new_v4().to_string();
+    let now = Utc::now();
+    let mut index = self.get_rule_sets().await?;
+
+    let rule_set = RuleSet {
+      id: id.clone(),
+      name: req.name,
+      description: req.description,
+      rule_type: req.rule_type,
+      rules: req.rules,
+      target_outbound: req.target_outbound,
+      apply_to_dns: req.apply_to_dns,
+      dns_tag: req.dns_tag,
+      created_at: now,
+      updated_at: now,
+    };
+
+    index.rule_sets.push(rule_set);
+    self.save_rule_sets(&index).await?;
+    Ok(id)
+  }
+
+  pub async fn update_rule_set(&self, id: &str, req: CreateRuleSetRequest) -> Result<()> {
+    let mut index = self.get_rule_sets().await?;
+
+    if let Some(rule_set) = index.rule_sets.iter_mut().find(|r| r.id == id) {
+      rule_set.name = req.name;
+      rule_set.description = req.description;
+      rule_set.rule_type = req.rule_type;
+      rule_set.rules = req.rules;
+      rule_set.target_outbound = req.target_outbound;
+      rule_set.apply_to_dns = req.apply_to_dns;
+      rule_set.dns_tag = req.dns_tag;
+      rule_set.updated_at = Utc::now();
+      self.save_rule_sets(&index).await?;
+      Ok(())
+    } else {
+      Err(anyhow::anyhow!("Rule set not found"))
+    }
+  }
+
+  pub async fn delete_rule_set(&self, id: &str) -> Result<()> {
+    let mut index = self.get_rule_sets().await?;
+    index.rule_sets.retain(|r| r.id != id);
+    self.save_rule_sets(&index).await?;
     Ok(())
   }
 }

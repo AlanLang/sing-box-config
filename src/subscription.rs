@@ -46,8 +46,15 @@ impl SubscriptionService {
     content: &str,
     subscription_name: &str,
   ) -> Result<Vec<ProxyNode>> {
-    log::debug!("Parsing subscription {} with content length: {}", subscription_name, content.len());
-    log::debug!("Content preview: {}", &content[..std::cmp::min(200, content.len())]);
+    log::debug!(
+      "Parsing subscription {} with content length: {}",
+      subscription_name,
+      content.len()
+    );
+    log::debug!(
+      "Content preview: {}",
+      &content[..std::cmp::min(200, content.len())]
+    );
 
     // 1. 尝试解析为 JSON (sing-box 格式)
     if let Ok(json_config) = serde_json::from_str::<Value>(content) {
@@ -57,26 +64,27 @@ impl SubscriptionService {
 
     // 2. 尝试解析为 Base64 编码的内容
     let trimmed_content = content.trim();
-    
+
     // 尝试修复Base64填充问题
     let mut base64_content = trimmed_content.to_string();
     while base64_content.len() % 4 != 0 {
       base64_content.push('=');
     }
-    
+
     match general_purpose::STANDARD.decode(&base64_content) {
-      Ok(decoded_bytes) => {
-        match String::from_utf8(decoded_bytes) {
-          Ok(decoded_str) => {
-            log::debug!("Successfully decoded base64 content");
-            log::debug!("Decoded content preview: {}", &decoded_str[..std::cmp::min(200, decoded_str.len())]);
-            return self.parse_proxy_links(&decoded_str, subscription_name);
-          }
-          Err(e) => {
-            log::debug!("Failed to convert decoded bytes to UTF-8: {}", e);
-          }
+      Ok(decoded_bytes) => match String::from_utf8(decoded_bytes) {
+        Ok(decoded_str) => {
+          log::debug!("Successfully decoded base64 content");
+          log::debug!(
+            "Decoded content preview: {}",
+            &decoded_str[..std::cmp::min(200, decoded_str.len())]
+          );
+          return self.parse_proxy_links(&decoded_str, subscription_name);
         }
-      }
+        Err(e) => {
+          log::debug!("Failed to convert decoded bytes to UTF-8: {}", e);
+        }
+      },
       Err(e) => {
         log::debug!("Failed to decode as base64: {}", e);
       }
@@ -136,22 +144,33 @@ impl SubscriptionService {
     let mut nodes = Vec::new();
     let mut index = 1;
     let lines: Vec<&str> = content.lines().collect();
-    
-    log::debug!("Parsing {} lines from subscription {}", lines.len(), subscription_name);
+
+    log::debug!(
+      "Parsing {} lines from subscription {}",
+      lines.len(),
+      subscription_name
+    );
 
     for line in lines {
       let line = line.trim();
       if line.is_empty() {
         continue;
       }
-      
+
       // 跳过注释行和状态行
       if line.starts_with("REMARKS=") || line.starts_with("STATUS=") {
-        log::debug!("Skipping comment line: {}", &line[..std::cmp::min(50, line.len())]);
+        log::debug!(
+          "Skipping comment line: {}",
+          &line[..std::cmp::min(50, line.len())]
+        );
         continue;
       }
-      
-      log::debug!("Processing line {}: {}", index, &line[..std::cmp::min(100, line.len())]);
+
+      log::debug!(
+        "Processing line {}: {}",
+        index,
+        &line[..std::cmp::min(100, line.len())]
+      );
 
       match self.parse_single_proxy_link(line, subscription_name, index) {
         Ok(node) => {
@@ -198,8 +217,11 @@ impl SubscriptionService {
     index: usize,
   ) -> Result<ProxyNode> {
     // ss://method:password@server:port#name 或 ss://base64@server:port/?params#name
-    log::debug!("Parsing shadowsocks link: {}", &link[..std::cmp::min(100, link.len())]);
-    
+    log::debug!(
+      "Parsing shadowsocks link: {}",
+      &link[..std::cmp::min(100, link.len())]
+    );
+
     let url = url::Url::parse(link)?;
 
     let host = url.host_str().context("Missing host")?;
@@ -208,46 +230,51 @@ impl SubscriptionService {
     // 解析 method:password 或 SS2022 格式
     let userinfo = url.username();
     log::debug!("Raw userinfo: {}", userinfo);
-    
+
     // URL 解码 userinfo（如果需要）
     let userinfo_decoded = urlencoding::decode(userinfo)
       .map(|s| s.to_string())
       .unwrap_or_else(|_| userinfo.to_string());
     log::debug!("URL decoded userinfo: {}", userinfo_decoded);
-    
-    let (method, password) = if let Ok(decoded) = general_purpose::STANDARD.decode(&userinfo_decoded) {
-      match String::from_utf8(decoded) {
-        Ok(decoded_str) => {
-          log::debug!("Decoded userinfo: {}", decoded_str);
-          let parts: Vec<&str> = decoded_str.split(':').collect();
-          
-          if parts.len() == 2 {
-            // 标准格式：method:password
-            (parts[0].to_string(), parts[1].to_string())
-          } else if parts.len() == 3 && parts[0].contains("2022") {
-            // SS 2022 格式：method:identity:psk
-            // 对于 SS 2022，密码格式为 identity:psk
-            (parts[0].to_string(), format!("{}:{}", parts[1], parts[2]))
-          } else {
-            log::warn!("Unexpected shadowsocks userinfo format: {} parts - {:?}", parts.len(), parts);
-            return Err(anyhow::anyhow!("Invalid shadowsocks userinfo format"));
+
+    let (method, password) =
+      if let Ok(decoded) = general_purpose::STANDARD.decode(&userinfo_decoded) {
+        match String::from_utf8(decoded) {
+          Ok(decoded_str) => {
+            log::debug!("Decoded userinfo: {}", decoded_str);
+            let parts: Vec<&str> = decoded_str.split(':').collect();
+
+            if parts.len() == 2 {
+              // 标准格式：method:password
+              (parts[0].to_string(), parts[1].to_string())
+            } else if parts.len() == 3 && parts[0].contains("2022") {
+              // SS 2022 格式：method:identity:psk
+              // 对于 SS 2022，密码格式为 identity:psk
+              (parts[0].to_string(), format!("{}:{}", parts[1], parts[2]))
+            } else {
+              log::warn!(
+                "Unexpected shadowsocks userinfo format: {} parts - {:?}",
+                parts.len(),
+                parts
+              );
+              return Err(anyhow::anyhow!("Invalid shadowsocks userinfo format"));
+            }
+          }
+          Err(e) => {
+            log::warn!("Failed to convert decoded bytes to UTF-8: {}", e);
+            return Err(anyhow::anyhow!("Failed to decode shadowsocks userinfo"));
           }
         }
-        Err(e) => {
-          log::warn!("Failed to convert decoded bytes to UTF-8: {}", e);
+      } else {
+        // 如果不是 base64，可能是直接的 method:password 格式
+        let parts: Vec<&str> = userinfo.splitn(2, ':').collect();
+        if parts.len() == 2 {
+          (parts[0].to_string(), parts[1].to_string())
+        } else {
+          log::warn!("Failed to decode userinfo as base64: {}", userinfo);
           return Err(anyhow::anyhow!("Failed to decode shadowsocks userinfo"));
         }
-      }
-    } else {
-      // 如果不是 base64，可能是直接的 method:password 格式
-      let parts: Vec<&str> = userinfo.splitn(2, ':').collect();
-      if parts.len() == 2 {
-        (parts[0].to_string(), parts[1].to_string())
-      } else {
-        log::warn!("Failed to decode userinfo as base64: {}", userinfo);
-        return Err(anyhow::anyhow!("Failed to decode shadowsocks userinfo"));
-      }
-    };
+      };
 
     let name = url
       .fragment()
@@ -273,15 +300,15 @@ impl SubscriptionService {
           if value == "1" || value.to_lowercase() == "true" {
             config.insert("udp_over_tcp".to_string(), Value::Bool(true));
           }
-        },
+        }
         "tfo" => {
           if value == "1" || value.to_lowercase() == "true" {
             config.insert("tcp_fast_open".to_string(), Value::Bool(true));
           }
-        },
+        }
         "group" => {
           // group 参数通常用于分组，这里可以忽略
-        },
+        }
         _ => {
           log::debug!("Ignored shadowsocks parameter: {}={}", key, value);
         }
@@ -369,11 +396,11 @@ impl SubscriptionService {
     config.insert("server".to_string(), Value::String(host.to_string()));
     config.insert("server_port".to_string(), Value::Number(port.into()));
     config.insert("password".to_string(), Value::String(password.to_string()));
-    
+
     // 处理TLS配置 - trojan默认使用TLS
     let mut tls_config = IndexMap::new();
     tls_config.insert("enabled".to_string(), Value::Bool(true));
-    
+
     // 处理查询参数
     for (key, value) in url.query_pairs() {
       match key.as_ref() {
@@ -386,23 +413,26 @@ impl SubscriptionService {
             false
           };
           tls_config.insert("insecure".to_string(), Value::Bool(insecure));
-        },
+        }
         "sni" => {
           tls_config.insert("server_name".to_string(), Value::String(value.to_string()));
-        },
+        }
         "peer" => {
           // peer 参数通常也用作 server_name
           tls_config.insert("server_name".to_string(), Value::String(value.to_string()));
-        },
+        }
         _ => {
           // 其他参数暂时忽略或记录为调试信息
           log::debug!("Ignored trojan parameter: {}={}", key, value);
         }
       }
     }
-    
+
     // 将TLS配置添加到主配置中
-    config.insert("tls".to_string(), Value::Object(tls_config.into_iter().collect()));
+    config.insert(
+      "tls".to_string(),
+      Value::Object(tls_config.into_iter().collect()),
+    );
 
     log::debug!("Parsed trojan node: {} -> {:?}", link, config);
 

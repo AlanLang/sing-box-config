@@ -58,6 +58,9 @@ pub fn create_api_routes() -> Router<AppState> {
     // Filter routes
     .route("/filters", get(get_filters).post(create_filter))
     .route("/filters/{id}", put(update_filter).delete(delete_filter))
+    // Rule set routes
+    .route("/rules", get(get_rule_sets).post(create_rule_set))
+    .route("/rules/{id}", put(update_rule_set).delete(delete_rule_set))
 }
 
 async fn status() -> &'static str {
@@ -423,6 +426,7 @@ async fn update_config(
     config.template_id = req.template_id;
     config.subscription_ids = req.subscription_ids;
     config.filter_ids = req.filter_ids;
+    config.rule_set_ids = req.rule_set_ids;
 
     // 保存更新后的配置索引
     if let Err(_) = state.storage.save_configs(&configs_index).await {
@@ -493,9 +497,15 @@ pub async fn download_config(
 
   // 直接生成配置
   let filter_ids = config.filter_ids.as_deref().unwrap_or(&[]);
+  let rule_set_ids = config.rule_set_ids.as_deref().unwrap_or(&[]);
   match state
     .config_generator
-    .generate_config_with_filters(&config.template_id, &config.subscription_ids, filter_ids)
+    .generate_config_with_filters(
+      &config.template_id,
+      &config.subscription_ids,
+      filter_ids,
+      rule_set_ids,
+    )
     .await
   {
     Ok(generated_config) => Ok(Json(generated_config)),
@@ -541,6 +551,49 @@ async fn delete_filter(
   match state.storage.delete_filter(&id).await {
     Ok(_) => Ok(Json(
       serde_json::json!({"message": "Filter deleted successfully"}),
+    )),
+    Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+  }
+}
+
+// Rule set handlers
+async fn get_rule_sets(State(state): State<AppState>) -> Result<Json<RuleSetsIndex>, StatusCode> {
+  match state.storage.get_rule_sets().await {
+    Ok(rule_sets) => Ok(Json(rule_sets)),
+    Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+  }
+}
+
+async fn create_rule_set(
+  State(state): State<AppState>,
+  Json(req): Json<CreateRuleSetRequest>,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+  match state.storage.create_rule_set(req).await {
+    Ok(id) => Ok(Json(serde_json::json!({"id": id}))),
+    Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+  }
+}
+
+async fn update_rule_set(
+  State(state): State<AppState>,
+  Path(id): Path<String>,
+  Json(req): Json<CreateRuleSetRequest>,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+  match state.storage.update_rule_set(&id, req).await {
+    Ok(_) => Ok(Json(
+      serde_json::json!({"message": "Rule set updated successfully"}),
+    )),
+    Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+  }
+}
+
+async fn delete_rule_set(
+  State(state): State<AppState>,
+  Path(id): Path<String>,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+  match state.storage.delete_rule_set(&id).await {
+    Ok(_) => Ok(Json(
+      serde_json::json!({"message": "Rule set deleted successfully"}),
     )),
     Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
   }

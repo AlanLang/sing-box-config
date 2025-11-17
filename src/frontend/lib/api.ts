@@ -28,6 +28,7 @@ export interface GeneratedConfig {
   template_id: string;
   subscription_ids: string[];
   filter_ids?: string[];
+  rule_set_ids?: string[];
   download_token: string;
   disabled: boolean;
   created_at: string;
@@ -56,6 +57,7 @@ export interface CreateConfigRequest {
   template_id: string;
   subscription_ids: string[];
   filter_ids?: string[];
+  rule_set_ids?: string[];
 }
 
 export interface Filter {
@@ -70,6 +72,29 @@ export interface CreateFilterRequest {
   name: string;
   filter_pattern: string;
   group_type: "select" | "urltest";
+}
+
+export interface RuleSet {
+  id: string;
+  name: string;
+  description: string;
+  rule_type: string;
+  rules: unknown;
+  target_outbound: string;
+  apply_to_dns: boolean;
+  dns_tag?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateRuleSetRequest {
+  name: string;
+  description: string;
+  rule_type: string;
+  rules: unknown;
+  target_outbound: string;
+  apply_to_dns: boolean;
+  dns_tag?: string | null;
 }
 
 // API Service
@@ -251,6 +276,36 @@ class ApiService {
 
   public async deleteFilter(id: string): Promise<void> {
     return this.request(`/filters/${id}`, {
+      method: "DELETE",
+    });
+  }
+
+  // Rule set APIs
+  public async getRuleSets(): Promise<{ rule_sets: RuleSet[] }> {
+    return this.request("/rules");
+  }
+
+  public async createRuleSet(
+    data: CreateRuleSetRequest,
+  ): Promise<{ id: string }> {
+    return this.request("/rules", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  public async updateRuleSet(
+    id: string,
+    data: CreateRuleSetRequest,
+  ): Promise<void> {
+    return this.request(`/rules/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  public async deleteRuleSet(id: string): Promise<void> {
+    return this.request(`/rules/${id}`, {
       method: "DELETE",
     });
   }

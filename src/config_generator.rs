@@ -17,6 +17,7 @@ impl ConfigGenerator {
     template_id: &str,
     subscription_ids: &[String],
     filter_ids: &[String],
+    rule_set_ids: &[String],
   ) -> Result<Value> {
     // 1. 获取模板配置
     let template_config = self.storage.get_template_config(template_id).await?;
@@ -56,6 +57,18 @@ impl ConfigGenerator {
 
     // 4. 合并配置
     self.merge_nodes_into_config(&mut final_config, &subscription_groups, &filters)?;
+
+    // 5. 应用规则集
+    if !rule_set_ids.is_empty() {
+      let mut selected_rule_sets = Vec::new();
+      let rule_sets_index = self.storage.get_rule_sets().await?;
+      for rule_id in rule_set_ids {
+        if let Some(rule_set) = rule_sets_index.rule_sets.iter().find(|r| &r.id == rule_id) {
+          selected_rule_sets.push(rule_set.clone());
+        }
+      }
+      self.apply_rule_sets(&mut final_config, &selected_rule_sets)?;
+    }
 
     Ok(final_config)
   }
@@ -220,5 +233,133 @@ impl ConfigGenerator {
     keywords
       .iter()
       .any(|keyword| node_name_lower.contains(&keyword.to_lowercase()))
+  }
+
+  fn apply_rule_sets(&self, config: &mut Value, rule_sets: &[RuleSet]) -> Result<()> {
+    if rule_sets.is_empty() {
+      return Ok(());
+    }
+
+    let config_obj = config
+      .as_object_mut()
+      .context("Template config must be a JSON object")?;
+
+    for rule_set in rule_sets {
+      let tag = rule_set.name.clone();
+
+      {
+        let route_value = config_obj
+          .entry("route".to_string())
+          .or_insert_with(|| Value::Object(Map::new()));
+        let route_obj = route_value
+          .as_object_mut()
+          .context("route must be an object when applying rule sets")?;
+
+        {
+          let route_rule_sets = route_obj
+            .entry("rule_set".to_string())
+            .or_insert_with(|| Value::Array(vec![]))
+            .as_array_mut()
+            .context("route.rule_set must be an array")?;
+
+          if !route_rule_sets.iter().any(|entry| {
+            entry
+              .get("tag")
+              .and_then(|v| v.as_str())
+              .map(|existing| existing == tag.as_str())
+              .unwrap_or(false)
+          }) {
+            route_rule_sets.push(serde_json::json!({
+              "type": rule_set.rule_type.clone(),
+              "tag": tag.clone(),
+              "rules": rule_set.rules.clone(),
+            }));
+          }
+        }
+
+        {
+          let route_rules = route_obj
+            .entry("rules".to_string())
+            .or_insert_with(|| Value::Array(vec![]))
+            .as_array_mut()
+            .context("route.rules must be an array")?;
+
+          if !route_rules.iter().any(|entry| {
+            entry
+              .get("rule_set")
+              .and_then(|v| v.as_array())
+              .map(|arr| arr.iter().any(|val| val.as_str() == Some(tag.as_str())))
+              .unwrap_or(false)
+          }) {
+            route_rules.push(serde_json::json!({
+              "rule_set": [tag.clone()],
+              "outbound": rule_set.target_outbound.clone(),
+            }));
+          }
+        }
+      }
+
+      if rule_set.apply_to_dns {
+        let dns_tag = rule_set.dns_tag.clone().with_context(|| {
+          format!(
+            "Rule set '{}' configured for DNS must specify dns_tag",
+            rule_set.name
+          )
+        })?;
+
+        let dns_value = config_obj
+          .entry("dns".to_string())
+          .or_insert_with(|| Value::Object(Map::new()));
+
+        let dns_obj = dns_value
+          .as_object_mut()
+          .context("dns must be an object when applying dns rules")?;
+
+        {
+          let dns_rule_sets = dns_obj
+            .entry("rule_set".to_string())
+            .or_insert_with(|| Value::Array(vec![]))
+            .as_array_mut()
+            .context("dns.rule_set must be an array")?;
+
+          if !dns_rule_sets.iter().any(|entry| {
+            entry
+              .get("tag")
+              .and_then(|v| v.as_str())
+              .map(|existing| existing == tag.as_str())
+              .unwrap_or(false)
+          }) {
+            dns_rule_sets.push(serde_json::json!({
+              "type": rule_set.rule_type.clone(),
+              "tag": tag.clone(),
+              "rules": rule_set.rules.clone(),
+            }));
+          }
+        }
+
+        {
+          let dns_rules = dns_obj
+            .entry("rules".to_string())
+            .or_insert_with(|| Value::Array(vec![]))
+            .as_array_mut()
+            .context("dns.rules must be an array")?;
+
+          if !dns_rules.iter().any(|entry| {
+            entry
+              .get("rule_set")
+              .and_then(|v| v.as_array())
+              .map(|arr| arr.iter().any(|val| val.as_str() == Some(tag.as_str())))
+              .unwrap_or(false)
+          }) {
+            dns_rules.push(serde_json::json!({
+              "rule_set": [tag.clone()],
+              "server": dns_tag,
+            }));
+          }
+        }
+      }
+    }
+
+    Ok(())
   }
 }

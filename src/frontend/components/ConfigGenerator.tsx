@@ -8,6 +8,7 @@ import {
   Edit,
   FileText,
   Filter,
+  Layers,
   Play,
   Rss,
   Trash2,
@@ -17,6 +18,7 @@ import { toast } from "sonner";
 import {
   type Filter as FilterType,
   type GeneratedConfig,
+  type RuleSet,
   type Subscription,
   type Template,
   api,
@@ -53,6 +55,7 @@ export function ConfigGenerator() {
   const [templates, setTemplates] = useState<Template[]>([]);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [filters, setFilters] = useState<FilterType[]>([]);
+  const [ruleSets, setRuleSets] = useState<RuleSet[]>([]);
   const [configs, setConfigs] = useState<GeneratedConfig[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -71,16 +74,23 @@ export function ConfigGenerator() {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [templatesRes, subscriptionsRes, filtersRes, configsRes] =
-        await Promise.all([
-          api.getTemplates(),
-          api.getSubscriptions(),
-          api.getFilters(),
-          api.getConfigs(),
-        ]);
+      const [
+        templatesRes,
+        subscriptionsRes,
+        filtersRes,
+        ruleSetsRes,
+        configsRes,
+      ] = await Promise.all([
+        api.getTemplates(),
+        api.getSubscriptions(),
+        api.getFilters(),
+        api.getRuleSets(),
+        api.getConfigs(),
+      ]);
       setTemplates(templatesRes.templates);
       setSubscriptions(subscriptionsRes.subscriptions);
       setFilters(filtersRes.filters);
+      setRuleSets(ruleSetsRes.rule_sets);
       setConfigs(configsRes.configs);
     } catch (err) {
       setError("加载数据失败");
@@ -212,6 +222,7 @@ export function ConfigGenerator() {
             templates={templates}
             subscriptions={subscriptions}
             filters={filters}
+            ruleSets={ruleSets}
             onSuccess={() => {
               closeDialog();
               loadData();
@@ -247,6 +258,9 @@ export function ConfigGenerator() {
               );
               const selectedFilters = filters.filter((f) =>
                 config.filter_ids?.includes(f.id),
+              );
+              const selectedRuleSets = ruleSets.filter((rule) =>
+                config.rule_set_ids?.includes(rule.id),
               );
 
               return (
@@ -408,6 +422,60 @@ export function ConfigGenerator() {
                             ) : (
                               <span className="text-sm font-medium text-gray-500">
                                 无过滤器
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      {/* 规则集信息 */}
+                      <div
+                        className={`flex items-center space-x-3 p-3 rounded-lg border ${
+                          config.disabled
+                            ? "bg-gray-100/60 border-gray-200"
+                            : "bg-white/60 border-gray-100"
+                        }`}
+                      >
+                        <div
+                          className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${
+                            config.disabled ? "bg-gray-200" : "bg-yellow-100"
+                          }`}
+                        >
+                          <Layers
+                            size={14}
+                            className={
+                              config.disabled
+                                ? "text-gray-500"
+                                : "text-yellow-600"
+                            }
+                          />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                            规则集
+                          </p>
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {selectedRuleSets.length > 0 ? (
+                              selectedRuleSets.map((rule) => (
+                                <span
+                                  key={rule.id}
+                                  className={`inline-flex items-center px-2 py-1 text-xs font-medium rounded-full ${
+                                    config.disabled
+                                      ? "bg-gray-200 text-gray-600"
+                                      : "bg-yellow-100 text-yellow-700"
+                                  }`}
+                                >
+                                  {rule.name}
+                                </span>
+                              ))
+                            ) : (
+                              <span
+                                className={`text-sm ${
+                                  config.disabled
+                                    ? "text-gray-500"
+                                    : "text-gray-900"
+                                }`}
+                              >
+                                无
                               </span>
                             )}
                           </div>
@@ -575,6 +643,7 @@ interface ConfigFormProps {
   templates: Template[];
   subscriptions: Subscription[];
   filters: FilterType[];
+  ruleSets: RuleSet[];
   onSuccess: () => void;
   onCancel: () => void;
 }
@@ -584,6 +653,7 @@ function ConfigForm({
   templates,
   subscriptions,
   filters,
+  ruleSets,
   onSuccess,
   onCancel,
 }: ConfigFormProps) {
@@ -593,6 +663,7 @@ function ConfigForm({
       template_id: editingConfig?.template_id || "",
       subscription_ids: editingConfig?.subscription_ids || [],
       filter_ids: editingConfig?.filter_ids || [],
+      rule_set_ids: editingConfig?.rule_set_ids || [],
     },
     onSubmit: async ({ value }) => {
       try {
@@ -620,6 +691,7 @@ function ConfigForm({
         template_id: editingConfig.template_id,
         subscription_ids: editingConfig.subscription_ids,
         filter_ids: editingConfig.filter_ids || [],
+        rule_set_ids: editingConfig.rule_set_ids || [],
       });
     } else {
       form.reset({
@@ -627,6 +699,7 @@ function ConfigForm({
         template_id: "",
         subscription_ids: [],
         filter_ids: [],
+        rule_set_ids: [],
       });
     }
   }, [editingConfig, form]);
@@ -833,6 +906,51 @@ function ConfigForm({
                       </div>
                       <div className="text-xs text-gray-500">
                         匹配: {filter.filter_pattern}
+                      </div>
+                    </div>
+                  </label>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </form.Field>
+
+      <form.Field name="rule_set_ids">
+        {(field) => (
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              <Layers className="inline w-4 h-4 mr-1" />
+              规则集（可选）
+            </label>
+            <div className="space-y-2 max-h-32 overflow-y-auto border rounded-lg p-2">
+              {ruleSets.length === 0 ? (
+                <p className="text-sm text-gray-500">暂无可用规则集</p>
+              ) : (
+                ruleSets.map((rule) => (
+                  <label
+                    key={rule.id}
+                    className="flex items-center space-x-2 p-2 hover:bg-gray-50 rounded cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={field.state.value?.includes(rule.id) || false}
+                      onChange={() => {
+                        const currentValue = field.state.value || [];
+                        const newValue = currentValue.includes(rule.id)
+                          ? currentValue.filter((id: string) => id !== rule.id)
+                          : [...currentValue, rule.id];
+                        field.handleChange(newValue);
+                      }}
+                      className="h-4 w-4 text-yellow-600 focus:ring-yellow-500 border-gray-300 rounded"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm text-gray-900">{rule.name}</div>
+                      <div className="text-xs text-gray-500">
+                        outbound: {rule.target_outbound}
+                        {rule.apply_to_dns && rule.dns_tag
+                          ? ` / dns: ${rule.dns_tag}`
+                          : ""}
                       </div>
                     </div>
                   </label>
